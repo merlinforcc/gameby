@@ -9,6 +9,7 @@ var magics_by_id: Dictionary = {}
 var magics_by_key: Dictionary = {}
 var factions_by_id: Dictionary = {}
 var scenarios: Array = []
+var history_events: Array = []
 var help_messages: Dictionary = {}
 var balance_tables: Dictionary = {}
 
@@ -117,6 +118,10 @@ func load_all() -> void:
 
 	var bt: Variant = _load_json("res://data/balance_tables.json")
 	if bt is Dictionary: balance_tables = bt
+
+	history_events.clear()
+	var hist: Variant = _load_json("res://data/history.json")
+	if hist is Array: history_events = hist
 
 	var mm: Variant = _load_json("res://assets/sgby/map_meta.json")
 	if mm is Dictionary: map_meta = mm

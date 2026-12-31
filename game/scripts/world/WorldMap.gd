@@ -14,7 +14,9 @@ const ARMY_SCENE := preload("res://scenes/world/ArmyUnit.tscn")
 @onready var ai_controller: FactionAI = $FactionAI
 @onready var hud: CanvasLayer = $HUD
 
-var gates_list: Array = []  # Array[GateEntity]
+var gates_list: Array = []     # Array[GateEntity]
+var convoys: Array = []        # Array[MerchantUnit]
+var bandit_camps: Array = []   # Array[BanditCamp]
 var _dragging_box: bool = false
 var _box_start_world: Vector2 = Vector2.ZERO
 var _box_end_world: Vector2 = Vector2.ZERO
@@ -37,6 +39,7 @@ const TOP_BAR_HEIGHT := 46.0
 
 func _ready() -> void:
 	_update_camera_offset()
+	CursorManager.set_cursor("default")
 	GameState.camera_shake_requested.connect(_on_camera_shake)
 	AudioManager.play_bgm("bgm_main")
 	if GameState.pending_load_save and GameState.has_save_file():
@@ -72,6 +75,8 @@ func load_scenario(scenario_id: String, chosen_player_fid: int = -1) -> void:
 	for child in entities_root.get_children():
 		child.queue_free()
 	gates_list.clear()
+	convoys.clear()
+	bandit_camps.clear()
 	NavSystem.clear_gates()
 
 	GameState.reset_for_scenario(chosen, chosen_player_fid)
@@ -134,8 +139,74 @@ func load_scenario(scenario_id: String, chosen_player_fid: int = -1) -> void:
 	else:
 		camera.position = Vector2(2520.0, 4660.0)
 
+	_spawn_world_caravans_and_camps()
 	_update_map_chunks()
-	GameState.push_log("【%s】一統天下開局！已啟用 A* 尋路、四向獨立城門與江河樓船系統" % GameData.get_faction_name(GameState.player_faction_id), Color(0.98, 0.88, 0.48))
+	GameState.push_log("【%s】一統天下開局！已啟用 A* 尋路、四向獨立城門、商隊運糧與山寨刷寶" % GameData.get_faction_name(GameState.player_faction_id), Color(0.98, 0.88, 0.48))
+
+
+func _spawn_world_caravans_and_camps() -> void:
+	# 1. 生成 4 支中立商队在九州各大城之间自由穿梭通商
+	if GameState.castles.size() >= 6:
+		for i in range(4):
+			var c_from: CastleEntity = GameState.castles[(i * 7) % GameState.castles.size()]
+			var c_to: CastleEntity = GameState.castles[(i * 7 + 3) % GameState.castles.size()]
+			if is_instance_valid(c_from) and is_instance_valid(c_to) and c_from != c_to:
+				var m := MerchantUnit.new()
+				entities_root.add_child(m)
+				m.setup_merchant(c_from, c_to)
+				m.convoy_finished.connect(func(u): convoys.erase(u))
+				convoys.append(m)
+
+	# 2. 生成 6 座野外盗贼山寨（避开水域与城墙，剿灭可爆金粮降兵）
+	var camp_defs := [
+		["黑風寨", Vector2(5100, 4600)],
+		["黃巾殘部", Vector2(3900, 3850)],
+		["太行山寨", Vector2(2880, 2250)],
+		["白波匪寨", Vector2(2020, 4150)],
+		["江東水寨", Vector2(5150, 7450)],
+		["西涼馬賊", Vector2(1420, 2950)],
+	]
+	for idx in range(camp_defs.size()):
+		var cname: String = str(camp_defs[idx][0])
+		var raw_p: Vector2 = camp_defs[idx][1]
+		var safe_p := _find_open_land_near(raw_p)
+		var camp := BanditCamp.new()
+		entities_root.add_child(camp)
+		camp.setup(idx + 1, cname, safe_p)
+		camp.camp_destroyed.connect(func(bc): bandit_camps.erase(bc))
+		bandit_camps.append(camp)
+
+
+func _find_open_land_near(pos: Vector2) -> Vector2:
+	var c0 := NavSystem.world_to_cell(pos)
+	for r in range(0, 14):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var nx := c0.x + dx
+				var ny := c0.y + dy
+				if NavSystem.get_cell_type(nx, ny) == NavSystem.CELL_LAND:
+					return NavSystem.cell_to_world(Vector2i(nx, ny))
+	return pos
+
+
+func dispatch_transport_convoy(from_castle: CastleEntity, to_castle: CastleEntity, gold_amt: float = 400.0, food_amt: float = 800.0) -> bool:
+	if not is_instance_valid(from_castle) or not is_instance_valid(to_castle) or from_castle == to_castle:
+		return false
+	if from_castle.gold < gold_amt or from_castle.food < food_amt:
+		if from_castle.faction_id == GameState.player_faction_id:
+			GameState.push_log("【%s】金糧不足（需金 %d、糧 %d），無法派出運輸車！" % [from_castle.castle_name, int(gold_amt), int(food_amt)], Color(0.95, 0.65, 0.45))
+		return false
+	from_castle.gold -= gold_amt
+	from_castle.food -= food_amt
+	var m := MerchantUnit.new()
+	entities_root.add_child(m)
+	m.setup_transport(from_castle.faction_id, from_castle, to_castle, gold_amt, food_amt)
+	m.convoy_finished.connect(func(u): convoys.erase(u))
+	convoys.append(m)
+	if from_castle.faction_id == GameState.player_faction_id:
+		AudioManager.play_sfx("order_march")
+		GameState.push_log("【%s】派出運輸車隊前往【%s】（載金 %d、糧 %d）" % [from_castle.castle_name, to_castle.castle_name, int(gold_amt), int(food_amt)], Color(0.65, 0.98, 0.72))
+	return true
 
 
 func load_from_save() -> void:
@@ -238,9 +309,46 @@ func _process(delta: float) -> void:
 		_clamp_camera()
 
 	_update_map_chunks()
+	_update_dynamic_cursor()
 	if _dragging_box:
 		_box_end_world = get_global_mouse_position()
 	queue_redraw()
+
+
+func _update_dynamic_cursor() -> void:
+	if not GameState.casting_magic.is_empty():
+		CursorManager.set_cursor("cast")
+		return
+	if GameState.placing_rally_flag or placing_patrol_target:
+		CursorManager.set_cursor("flag")
+		return
+	if repair_mode:
+		CursorManager.set_cursor("repair")
+		return
+	var mp := get_viewport().get_mouse_position()
+	var vp := get_viewport_rect().size
+	if mp.x >= vp.x - RIGHT_PANEL_WIDTH or mp.y <= TOP_BAR_HEIGHT:
+		CursorManager.set_cursor("default")
+		return
+	if not GameState.selected_armies.is_empty():
+		var wp := get_global_mouse_position()
+		for u in GameState.armies:
+			if is_instance_valid(u) and not u.is_dead and GameState.are_hostile(GameState.player_faction_id, u.faction_id) and u.contains_world_point(wp):
+				CursorManager.set_cursor("attack")
+				return
+		for bc in bandit_camps:
+			if is_instance_valid(bc) and bc.contains_world_point(wp):
+				CursorManager.set_cursor("attack")
+				return
+		for g: GateEntity in gates_list:
+			if is_instance_valid(g) and not g.is_breached() and GameState.are_hostile(GameState.player_faction_id, g.get_faction_id()) and g.contains_world_point(wp):
+				CursorManager.set_cursor("siege")
+				return
+		for c in GameState.castles:
+			if is_instance_valid(c) and GameState.are_hostile(GameState.player_faction_id, c.faction_id) and c.contains_world_point(wp):
+				CursorManager.set_cursor("siege")
+				return
+	CursorManager.set_cursor("default")
 
 
 func _update_map_chunks() -> void:
@@ -424,6 +532,15 @@ func _handle_right_click(world_p: Vector2) -> void:
 				AudioManager.play_sfx("order_march")
 				_spawn_order_ping(u.position, Color(0.95, 0.32, 0.24))
 				return
+
+	# 右键野外山寨 -> 挥师剿匪刷宝
+	for bc in bandit_camps:
+		if is_instance_valid(bc) and bc.contains_world_point(world_p):
+			for my_u: ArmyUnit in GameState.selected_armies:
+				if is_instance_valid(my_u) and not my_u.is_dead: my_u.command_move(bc.position)
+			AudioManager.play_sfx("order_march")
+			_spawn_order_ping(bc.position, Color(0.98, 0.56, 0.22))
+			return
 
 	# 右键敌方独立城门 -> 集火攻城门
 	for g: GateEntity in gates_list:

@@ -8,8 +8,10 @@ var _world_map: WorldMap = null
 var _active_tab: int = RightTab.CASTLE
 var _castle_sub: int = CastleSubTab.POLITIC
 var _selected_castle_gid: int = 0
+var _dragging_castle_gid: int = 0
 var _selected_prisoner_idx: int = 0
 var _binding_group_mode: bool = false
+var _overview_win: OverviewWindow = null
 
 # 顶部状态栏
 var _faction_badge: ColorRect
@@ -209,6 +211,20 @@ func _build_ui() -> void:
 
 	var sep := VSeparator.new()
 	thbox.add_child(sep)
+
+	var b_ov_c := _btn("全國城池", 11)
+	b_ov_c.pressed.connect(func():
+		AudioManager.play_sfx("ui_click")
+		if _overview_win != null: _overview_win.open_mode("castles")
+	)
+	thbox.add_child(b_ov_c)
+
+	var b_ov_g := _btn("全國武將", 11)
+	b_ov_g.pressed.connect(func():
+		AudioManager.play_sfx("ui_click")
+		if _overview_win != null: _overview_win.open_mode("generals")
+	)
+	thbox.add_child(b_ov_g)
 
 	_msg_lbl = Label.new()
 	_msg_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -411,6 +427,15 @@ func _build_ui() -> void:
 	_ult_sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	uv.add_child(_ult_sub)
 
+	# ==================== 6. 全国城池/武将资讯总表与详细资料卡 ====================
+	_overview_win = OverviewWindow.new()
+	_overview_win.focus_world_pos_requested.connect(func(pos: Vector2, c: CastleEntity):
+		if _world_map != null:
+			_world_map.jump_camera_to(pos)
+			if is_instance_valid(c): GameState.select_castle(c)
+	)
+	root.add_child(_overview_win)
+
 
 func _build_castle_tab(parent: Control) -> void:
 	_tab_castle = VBoxContainer.new()
@@ -525,7 +550,20 @@ func _build_castle_tab(parent: Control) -> void:
 		card_b.custom_minimum_size = Vector2(0, 86)
 		card_b.add_theme_stylebox_override("normal", _panel_style(Color(0.15, 0.12, 0.09, 0.95), Color(0.66, 0.54, 0.30, 0.88), 3))
 		card_b.add_theme_stylebox_override("hover", _panel_style(Color(0.24, 0.18, 0.12, 0.98), Color(0.96, 0.82, 0.42, 1.0), 3))
-		card_b.tooltip_text = "點擊將選中武將派往【%s】" % rtitle
+		card_b.tooltip_text = "點擊或拖曳武將頭像至此派往【%s】" % rtitle
+		card_b.mouse_entered.connect(func():
+			var tip := str(GameData.help_messages.get(rtitle, ""))
+			if tip != "": _msg_lbl.text = "【提示】%s：%s" % [rtitle, tip]
+		)
+		card_b.gui_input.connect(func(ev: InputEvent):
+			if ev is InputEventMouseButton and not ev.pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT and _dragging_castle_gid > 0:
+				var c := GameState.selected_castle as CastleEntity
+				if is_instance_valid(c) and c.faction_id == GameState.player_faction_id:
+					c.assign_role(rkey, _dragging_castle_gid)
+					AudioManager.play_sfx("ui_click")
+					_dragging_castle_gid = 0
+					_refresh_castle()
+		)
 		card_b.pressed.connect(func():
 			var c := GameState.selected_castle as CastleEntity
 			if is_instance_valid(c) and c.faction_id == GameState.player_faction_id and _selected_castle_gid > 0:
@@ -599,6 +637,25 @@ func _build_castle_tab(parent: Control) -> void:
 			_refresh_castle()
 	)
 	bot_h.add_child(b_rec)
+
+	var b_tr := _btn("運糧", 11)
+	b_tr.tooltip_text = "派運輸車向另一座我方城池運送 400 金 + 800 糧（途中可被劫掠）"
+	b_tr.pressed.connect(func():
+		var c := GameState.selected_castle as CastleEntity
+		if is_instance_valid(c) and c.faction_id == GameState.player_faction_id and _world_map != null:
+			var dest: CastleEntity = null
+			var lowest_res := INF
+			for oc: CastleEntity in GameState.castles:
+				if is_instance_valid(oc) and oc != c and oc.faction_id == GameState.player_faction_id:
+					if oc.gold + oc.food < lowest_res:
+						lowest_res = oc.gold + oc.food; dest = oc
+			if dest != null:
+				_world_map.dispatch_transport_convoy(c, dest, 400.0, 800.0)
+				_refresh_castle()
+			else:
+				GameState.push_log("尚無其他我方城池可接收運輸補給。", Color(0.95, 0.72, 0.45))
+	)
+	bot_h.add_child(b_tr)
 
 	# --- 子页 1: 軍政 ---
 	_castle_mil_page = VBoxContainer.new()
@@ -996,7 +1053,15 @@ func _refresh_castle() -> void:
 	for g in c.garrison_generals:
 		var gid := int(g["id"])
 		var card := _make_portrait_card(int(g.get("portrait_id", 1)), str(g["name"]), c.is_general_working(gid), gid == _selected_castle_gid, float(g["hp"]) / maxf(1.0, float(g["max_hp"])))
-		card.pressed.connect(func(): AudioManager.play_sfx("ui_click"); _selected_castle_gid = gid; _refresh_castle())
+		card.tooltip_text = "%s（左鍵選中 / 拖至內政槽指派 / 右鍵直接出城）" % str(g["name"])
+		card.button_down.connect(func(): _dragging_castle_gid = gid)
+		card.gui_input.connect(func(ev: InputEvent):
+			if ev is InputEventMouseButton and ev.pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT:
+				if c.faction_id == GameState.player_faction_id:
+					if c.dispatch_general(gid):
+						_selected_castle_gid = 0; _dragging_castle_gid = 0; _refresh_castle()
+		)
+		card.pressed.connect(func(): AudioManager.play_sfx("ui_click"); _selected_castle_gid = gid; _dragging_castle_gid = 0; _refresh_castle())
 		_castle_gen_grid.add_child(card)
 
 	var slot_gids := {"agri": c.slot_agri_gid, "comm": c.slot_comm_gid, "order": c.slot_order_gid, "recruit": c.slot_recruit_gid}
