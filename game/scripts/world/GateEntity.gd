@@ -29,7 +29,7 @@ func setup(meta: Dictionary, castle: CastleEntity) -> void:
 	owner_castle = castle
 	max_hp = maxf(140.0, castle.max_gate_hp)
 	hp = max_hp
-	z_index = 22
+	z_index = 14
 	NavSystem.register_gate(nav_cell, self)
 	_load_textures()
 	_refresh_visual()
@@ -37,9 +37,10 @@ func setup(meta: Dictionary, castle: CastleEntity) -> void:
 
 func _ready() -> void:
 	_sprite = Sprite2D.new()
-	_sprite.scale = Vector2(0.46, 0.46)
-	_sprite.position = Vector2(0, -14)
-	_sprite.modulate = Color(1.0, 0.98, 0.95, 1.0)
+	# 与 hd_castle_s1..4.png 共享严格 1:1 像素比例与 45° 相机，直接零偏移零缩放无缝嵌合！
+	_sprite.scale = Vector2(1.0, 1.0)
+	_sprite.position = Vector2.ZERO
+	_sprite.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	add_child(_sprite)
 	_load_textures()
 	_refresh_visual()

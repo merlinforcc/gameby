@@ -5,11 +5,11 @@
   "world_width": 6720,
   "world_height": 10720,
   "counts": {
-    "land": 153299,
-    "water": 11775,
-    "wall": 5458,
+    "land": 155007,
+    "water": 11747,
+    "wall": 3844,
     "gate": 152,
-    "ford": 9412
+    "ford": 9346
   },
   "gates": [
     {
@@ -17,1520 +17,1520 @@
       "castle_id": 1,
       "castle_name": "襄平",
       "dir": "NW",
-      "nav_x": 320,
-      "nav_y": 12,
-      "world_x": 6410,
-      "world_y": 250
+      "nav_x": 319,
+      "nav_y": 11,
+      "world_x": 6392,
+      "world_y": 222
     },
     {
       "id": 1,
       "castle_id": 1,
       "castle_name": "襄平",
       "dir": "NE",
-      "nav_x": 330,
-      "nav_y": 12,
-      "world_x": 6610,
-      "world_y": 250
+      "nav_x": 331,
+      "nav_y": 11,
+      "world_x": 6628,
+      "world_y": 222
     },
     {
       "id": 2,
       "castle_id": 1,
       "castle_name": "襄平",
       "dir": "SW",
-      "nav_x": 320,
+      "nav_x": 319,
       "nav_y": 22,
-      "world_x": 6410,
-      "world_y": 450
+      "world_x": 6392,
+      "world_y": 458
     },
     {
       "id": 3,
       "castle_id": 1,
       "castle_name": "襄平",
       "dir": "SE",
-      "nav_x": 330,
+      "nav_x": 331,
       "nav_y": 22,
-      "world_x": 6610,
-      "world_y": 450
+      "world_x": 6628,
+      "world_y": 458
     },
     {
       "id": 4,
       "castle_id": 2,
       "castle_name": "北平",
       "dir": "NW",
-      "nav_x": 260,
-      "nav_y": 18,
-      "world_x": 5210,
-      "world_y": 370
+      "nav_x": 259,
+      "nav_y": 17,
+      "world_x": 5194,
+      "world_y": 344
     },
     {
       "id": 5,
       "castle_id": 2,
       "castle_name": "北平",
       "dir": "NE",
-      "nav_x": 272,
-      "nav_y": 18,
-      "world_x": 5450,
-      "world_y": 370
+      "nav_x": 273,
+      "nav_y": 17,
+      "world_x": 5466,
+      "world_y": 344
     },
     {
       "id": 6,
       "castle_id": 2,
       "castle_name": "北平",
       "dir": "SW",
-      "nav_x": 260,
+      "nav_x": 259,
       "nav_y": 30,
-      "world_x": 5210,
-      "world_y": 610
+      "world_x": 5194,
+      "world_y": 616
     },
     {
       "id": 7,
       "castle_id": 2,
       "castle_name": "北平",
       "dir": "SE",
-      "nav_x": 272,
+      "nav_x": 273,
       "nav_y": 30,
-      "world_x": 5450,
-      "world_y": 610
+      "world_x": 5466,
+      "world_y": 616
     },
     {
       "id": 8,
       "castle_id": 3,
       "castle_name": "薊",
       "dir": "NW",
-      "nav_x": 166,
-      "nav_y": 42,
-      "world_x": 3330,
-      "world_y": 850
+      "nav_x": 164,
+      "nav_y": 40,
+      "world_x": 3292,
+      "world_y": 802
     },
     {
       "id": 9,
       "castle_id": 3,
       "castle_name": "薊",
       "dir": "NE",
-      "nav_x": 178,
-      "nav_y": 42,
-      "world_x": 3570,
-      "world_y": 850
+      "nav_x": 180,
+      "nav_y": 40,
+      "world_x": 3608,
+      "world_y": 802
     },
     {
       "id": 10,
       "castle_id": 3,
       "castle_name": "薊",
       "dir": "SW",
-      "nav_x": 166,
-      "nav_y": 54,
-      "world_x": 3330,
-      "world_y": 1090
+      "nav_x": 164,
+      "nav_y": 55,
+      "world_x": 3292,
+      "world_y": 1118
     },
     {
       "id": 11,
       "castle_id": 3,
       "castle_name": "薊",
       "dir": "SE",
-      "nav_x": 178,
-      "nav_y": 54,
-      "world_x": 3570,
-      "world_y": 1090
+      "nav_x": 180,
+      "nav_y": 55,
+      "world_x": 3608,
+      "world_y": 1118
     },
     {
       "id": 12,
       "castle_id": 4,
       "castle_name": "晉陽",
       "dir": "NW",
-      "nav_x": 91,
-      "nav_y": 61,
-      "world_x": 1830,
-      "world_y": 1230
+      "nav_x": 90,
+      "nav_y": 60,
+      "world_x": 1814,
+      "world_y": 1204
     },
     {
       "id": 13,
       "castle_id": 4,
       "castle_name": "晉陽",
       "dir": "NE",
-      "nav_x": 103,
-      "nav_y": 61,
-      "world_x": 2070,
-      "world_y": 1230
+      "nav_x": 104,
+      "nav_y": 60,
+      "world_x": 2086,
+      "world_y": 1204
     },
     {
       "id": 14,
       "castle_id": 4,
       "castle_name": "晉陽",
       "dir": "SW",
-      "nav_x": 91,
+      "nav_x": 90,
       "nav_y": 73,
-      "world_x": 1830,
-      "world_y": 1470
+      "world_x": 1814,
+      "world_y": 1476
     },
     {
       "id": 15,
       "castle_id": 4,
       "castle_name": "晉陽",
       "dir": "SE",
-      "nav_x": 103,
+      "nav_x": 104,
       "nav_y": 73,
-      "world_x": 2070,
-      "world_y": 1470
+      "world_x": 2086,
+      "world_y": 1476
     },
     {
       "id": 16,
       "castle_id": 5,
       "castle_name": "南皮",
       "dir": "NW",
-      "nav_x": 229,
-      "nav_y": 79,
-      "world_x": 4590,
-      "world_y": 1590
+      "nav_x": 227,
+      "nav_y": 77,
+      "world_x": 4552,
+      "world_y": 1542
     },
     {
       "id": 17,
       "castle_id": 5,
       "castle_name": "南皮",
       "dir": "NE",
-      "nav_x": 241,
-      "nav_y": 79,
-      "world_x": 4830,
-      "world_y": 1590
+      "nav_x": 243,
+      "nav_y": 77,
+      "world_x": 4868,
+      "world_y": 1542
     },
     {
       "id": 18,
       "castle_id": 5,
       "castle_name": "南皮",
       "dir": "SW",
-      "nav_x": 229,
-      "nav_y": 91,
-      "world_x": 4590,
-      "world_y": 1830
+      "nav_x": 227,
+      "nav_y": 92,
+      "world_x": 4552,
+      "world_y": 1858
     },
     {
       "id": 19,
       "castle_id": 5,
       "castle_name": "南皮",
       "dir": "SE",
-      "nav_x": 241,
-      "nav_y": 91,
-      "world_x": 4830,
-      "world_y": 1830
+      "nav_x": 243,
+      "nav_y": 92,
+      "world_x": 4868,
+      "world_y": 1858
     },
     {
       "id": 20,
       "castle_id": 6,
       "castle_name": "平原",
       "dir": "NW",
-      "nav_x": 181,
-      "nav_y": 113,
-      "world_x": 3630,
-      "world_y": 2270
+      "nav_x": 180,
+      "nav_y": 112,
+      "world_x": 3612,
+      "world_y": 2242
     },
     {
       "id": 21,
       "castle_id": 6,
       "castle_name": "平原",
       "dir": "NE",
-      "nav_x": 191,
-      "nav_y": 113,
-      "world_x": 3830,
-      "world_y": 2270
+      "nav_x": 192,
+      "nav_y": 112,
+      "world_x": 3848,
+      "world_y": 2242
     },
     {
       "id": 22,
       "castle_id": 6,
       "castle_name": "平原",
       "dir": "SW",
-      "nav_x": 181,
+      "nav_x": 180,
       "nav_y": 123,
-      "world_x": 3630,
-      "world_y": 2470
+      "world_x": 3612,
+      "world_y": 2478
     },
     {
       "id": 23,
       "castle_id": 6,
       "castle_name": "平原",
       "dir": "SE",
-      "nav_x": 191,
+      "nav_x": 192,
       "nav_y": 123,
-      "world_x": 3830,
-      "world_y": 2470
+      "world_x": 3848,
+      "world_y": 2478
     },
     {
       "id": 24,
       "castle_id": 7,
       "castle_name": "鄴",
       "dir": "NW",
-      "nav_x": 128,
-      "nav_y": 134,
-      "world_x": 2570,
-      "world_y": 2690
+      "nav_x": 127,
+      "nav_y": 132,
+      "world_x": 2544,
+      "world_y": 2654
     },
     {
       "id": 25,
       "castle_id": 7,
       "castle_name": "鄴",
       "dir": "NE",
-      "nav_x": 144,
-      "nav_y": 134,
-      "world_x": 2890,
-      "world_y": 2690
+      "nav_x": 145,
+      "nav_y": 132,
+      "world_x": 2916,
+      "world_y": 2654
     },
     {
       "id": 26,
       "castle_id": 7,
       "castle_name": "鄴",
       "dir": "SW",
-      "nav_x": 128,
-      "nav_y": 150,
-      "world_x": 2570,
-      "world_y": 3010
+      "nav_x": 127,
+      "nav_y": 151,
+      "world_x": 2544,
+      "world_y": 3026
     },
     {
       "id": 27,
       "castle_id": 7,
       "castle_name": "鄴",
       "dir": "SE",
-      "nav_x": 144,
-      "nav_y": 150,
-      "world_x": 2890,
-      "world_y": 3010
+      "nav_x": 145,
+      "nav_y": 151,
+      "world_x": 2916,
+      "world_y": 3026
     },
     {
       "id": 28,
       "castle_id": 8,
       "castle_name": "北海",
       "dir": "NW",
-      "nav_x": 296,
-      "nav_y": 110,
-      "world_x": 5930,
-      "world_y": 2210
+      "nav_x": 294,
+      "nav_y": 108,
+      "world_x": 5892,
+      "world_y": 2162
     },
     {
       "id": 29,
       "castle_id": 8,
       "castle_name": "北海",
       "dir": "NE",
-      "nav_x": 308,
-      "nav_y": 110,
-      "world_x": 6170,
-      "world_y": 2210
+      "nav_x": 310,
+      "nav_y": 108,
+      "world_x": 6208,
+      "world_y": 2162
     },
     {
       "id": 30,
       "castle_id": 8,
       "castle_name": "北海",
       "dir": "SW",
-      "nav_x": 296,
-      "nav_y": 122,
-      "world_x": 5930,
-      "world_y": 2450
+      "nav_x": 294,
+      "nav_y": 123,
+      "world_x": 5892,
+      "world_y": 2478
     },
     {
       "id": 31,
       "castle_id": 8,
       "castle_name": "北海",
       "dir": "SE",
-      "nav_x": 308,
-      "nav_y": 122,
-      "world_x": 6170,
-      "world_y": 2450
+      "nav_x": 310,
+      "nav_y": 123,
+      "world_x": 6208,
+      "world_y": 2478
     },
     {
       "id": 32,
       "castle_id": 9,
       "castle_name": "濮陽",
       "dir": "NW",
-      "nav_x": 262,
-      "nav_y": 170,
-      "world_x": 5250,
-      "world_y": 3410
+      "nav_x": 260,
+      "nav_y": 168,
+      "world_x": 5212,
+      "world_y": 3362
     },
     {
       "id": 33,
       "castle_id": 9,
       "castle_name": "濮陽",
       "dir": "NE",
-      "nav_x": 274,
-      "nav_y": 170,
-      "world_x": 5490,
-      "world_y": 3410
+      "nav_x": 276,
+      "nav_y": 168,
+      "world_x": 5528,
+      "world_y": 3362
     },
     {
       "id": 34,
       "castle_id": 9,
       "castle_name": "濮陽",
       "dir": "SW",
-      "nav_x": 262,
-      "nav_y": 182,
-      "world_x": 5250,
-      "world_y": 3650
+      "nav_x": 260,
+      "nav_y": 183,
+      "world_x": 5212,
+      "world_y": 3678
     },
     {
       "id": 35,
       "castle_id": 9,
       "castle_name": "濮陽",
       "dir": "SE",
-      "nav_x": 274,
-      "nav_y": 182,
-      "world_x": 5490,
-      "world_y": 3650
+      "nav_x": 276,
+      "nav_y": 183,
+      "world_x": 5528,
+      "world_y": 3678
     },
     {
       "id": 36,
       "castle_id": 10,
       "castle_name": "陳留",
       "dir": "NW",
-      "nav_x": 211,
-      "nav_y": 191,
-      "world_x": 4230,
-      "world_y": 3830
+      "nav_x": 209,
+      "nav_y": 189,
+      "world_x": 4192,
+      "world_y": 3782
     },
     {
       "id": 37,
       "castle_id": 10,
       "castle_name": "陳留",
       "dir": "NE",
-      "nav_x": 223,
-      "nav_y": 191,
-      "world_x": 4470,
-      "world_y": 3830
+      "nav_x": 225,
+      "nav_y": 189,
+      "world_x": 4508,
+      "world_y": 3782
     },
     {
       "id": 38,
       "castle_id": 10,
       "castle_name": "陳留",
       "dir": "SW",
-      "nav_x": 211,
-      "nav_y": 203,
-      "world_x": 4230,
-      "world_y": 4070
+      "nav_x": 209,
+      "nav_y": 204,
+      "world_x": 4192,
+      "world_y": 4098
     },
     {
       "id": 39,
       "castle_id": 10,
       "castle_name": "陳留",
       "dir": "SE",
-      "nav_x": 223,
-      "nav_y": 203,
-      "world_x": 4470,
-      "world_y": 4070
+      "nav_x": 225,
+      "nav_y": 204,
+      "world_x": 4508,
+      "world_y": 4098
     },
     {
       "id": 40,
       "castle_id": 11,
       "castle_name": "洛陽",
       "dir": "NW",
-      "nav_x": 118,
-      "nav_y": 228,
-      "world_x": 2370,
-      "world_y": 4570
+      "nav_x": 117,
+      "nav_y": 226,
+      "world_x": 2344,
+      "world_y": 4534
     },
     {
       "id": 41,
       "castle_id": 11,
       "castle_name": "洛陽",
       "dir": "NE",
-      "nav_x": 134,
-      "nav_y": 228,
-      "world_x": 2690,
-      "world_y": 4570
+      "nav_x": 135,
+      "nav_y": 226,
+      "world_x": 2716,
+      "world_y": 4534
     },
     {
       "id": 42,
       "castle_id": 11,
       "castle_name": "洛陽",
       "dir": "SW",
-      "nav_x": 118,
-      "nav_y": 244,
-      "world_x": 2370,
-      "world_y": 4890
+      "nav_x": 117,
+      "nav_y": 245,
+      "world_x": 2344,
+      "world_y": 4906
     },
     {
       "id": 43,
       "castle_id": 11,
       "castle_name": "洛陽",
       "dir": "SE",
-      "nav_x": 134,
-      "nav_y": 244,
-      "world_x": 2690,
-      "world_y": 4890
+      "nav_x": 135,
+      "nav_y": 245,
+      "world_x": 2716,
+      "world_y": 4906
     },
     {
       "id": 44,
       "castle_id": 12,
       "castle_name": "長安",
       "dir": "NW",
-      "nav_x": 60,
-      "nav_y": 216,
-      "world_x": 1210,
-      "world_y": 4330
+      "nav_x": 59,
+      "nav_y": 214,
+      "world_x": 1184,
+      "world_y": 4294
     },
     {
       "id": 45,
       "castle_id": 12,
       "castle_name": "長安",
       "dir": "NE",
-      "nav_x": 76,
-      "nav_y": 216,
-      "world_x": 1530,
-      "world_y": 4330
+      "nav_x": 77,
+      "nav_y": 214,
+      "world_x": 1556,
+      "world_y": 4294
     },
     {
       "id": 46,
       "castle_id": 12,
       "castle_name": "長安",
       "dir": "SW",
-      "nav_x": 60,
-      "nav_y": 232,
-      "world_x": 1210,
-      "world_y": 4650
+      "nav_x": 59,
+      "nav_y": 233,
+      "world_x": 1184,
+      "world_y": 4666
     },
     {
       "id": 47,
       "castle_id": 12,
       "castle_name": "長安",
       "dir": "SE",
-      "nav_x": 76,
-      "nav_y": 232,
-      "world_x": 1530,
-      "world_y": 4650
+      "nav_x": 77,
+      "nav_y": 233,
+      "world_x": 1556,
+      "world_y": 4666
     },
     {
       "id": 48,
       "castle_id": 13,
       "castle_name": "安定",
       "dir": "NW",
-      "nav_x": 36,
-      "nav_y": 112,
-      "world_x": 730,
-      "world_y": 2250
+      "nav_x": 35,
+      "nav_y": 111,
+      "world_x": 712,
+      "world_y": 2222
     },
     {
       "id": 49,
       "castle_id": 13,
       "castle_name": "安定",
       "dir": "NE",
-      "nav_x": 46,
-      "nav_y": 112,
-      "world_x": 930,
-      "world_y": 2250
+      "nav_x": 47,
+      "nav_y": 111,
+      "world_x": 948,
+      "world_y": 2222
     },
     {
       "id": 50,
       "castle_id": 13,
       "castle_name": "安定",
       "dir": "SW",
-      "nav_x": 36,
+      "nav_x": 35,
       "nav_y": 122,
-      "world_x": 730,
-      "world_y": 2450
+      "world_x": 712,
+      "world_y": 2458
     },
     {
       "id": 51,
       "castle_id": 13,
       "castle_name": "安定",
       "dir": "SE",
-      "nav_x": 46,
+      "nav_x": 47,
       "nav_y": 122,
-      "world_x": 930,
-      "world_y": 2450
+      "world_x": 948,
+      "world_y": 2458
     },
     {
       "id": 52,
       "castle_id": 14,
       "castle_name": "天水",
       "dir": "NW",
-      "nav_x": 9,
-      "nav_y": 11,
-      "world_x": 190,
-      "world_y": 230
+      "nav_x": 8,
+      "nav_y": 10,
+      "world_x": 172,
+      "world_y": 202
     },
     {
       "id": 53,
       "castle_id": 14,
       "castle_name": "天水",
       "dir": "NE",
-      "nav_x": 19,
-      "nav_y": 11,
-      "world_x": 390,
-      "world_y": 230
+      "nav_x": 20,
+      "nav_y": 10,
+      "world_x": 408,
+      "world_y": 202
     },
     {
       "id": 54,
       "castle_id": 14,
       "castle_name": "天水",
       "dir": "SW",
-      "nav_x": 9,
+      "nav_x": 8,
       "nav_y": 21,
-      "world_x": 190,
-      "world_y": 430
+      "world_x": 172,
+      "world_y": 438
     },
     {
       "id": 55,
       "castle_id": 14,
       "castle_name": "天水",
       "dir": "SE",
-      "nav_x": 19,
+      "nav_x": 20,
       "nav_y": 21,
-      "world_x": 390,
-      "world_y": 430
+      "world_x": 408,
+      "world_y": 438
     },
     {
       "id": 56,
       "castle_id": 15,
       "castle_name": "下邳",
       "dir": "NW",
-      "nav_x": 318,
-      "nav_y": 194,
-      "world_x": 6370,
-      "world_y": 3890
+      "nav_x": 316,
+      "nav_y": 192,
+      "world_x": 6332,
+      "world_y": 3842
     },
     {
       "id": 57,
       "castle_id": 15,
       "castle_name": "下邳",
       "dir": "NE",
-      "nav_x": 330,
-      "nav_y": 194,
-      "world_x": 6610,
-      "world_y": 3890
+      "nav_x": 332,
+      "nav_y": 192,
+      "world_x": 6648,
+      "world_y": 3842
     },
     {
       "id": 58,
       "castle_id": 15,
       "castle_name": "下邳",
       "dir": "SW",
-      "nav_x": 318,
-      "nav_y": 206,
-      "world_x": 6370,
-      "world_y": 4130
+      "nav_x": 316,
+      "nav_y": 207,
+      "world_x": 6332,
+      "world_y": 4158
     },
     {
       "id": 59,
       "castle_id": 15,
       "castle_name": "下邳",
       "dir": "SE",
-      "nav_x": 330,
-      "nav_y": 206,
-      "world_x": 6610,
-      "world_y": 4130
+      "nav_x": 332,
+      "nav_y": 207,
+      "world_x": 6648,
+      "world_y": 4158
     },
     {
       "id": 60,
       "castle_id": 16,
       "castle_name": "小沛",
       "dir": "NW",
-      "nav_x": 281,
-      "nav_y": 251,
-      "world_x": 5630,
-      "world_y": 5030
+      "nav_x": 280,
+      "nav_y": 250,
+      "world_x": 5612,
+      "world_y": 5002
     },
     {
       "id": 61,
       "castle_id": 16,
       "castle_name": "小沛",
       "dir": "NE",
-      "nav_x": 291,
-      "nav_y": 251,
-      "world_x": 5830,
-      "world_y": 5030
+      "nav_x": 292,
+      "nav_y": 250,
+      "world_x": 5848,
+      "world_y": 5002
     },
     {
       "id": 62,
       "castle_id": 16,
       "castle_name": "小沛",
       "dir": "SW",
-      "nav_x": 281,
+      "nav_x": 280,
       "nav_y": 261,
-      "world_x": 5630,
-      "world_y": 5230
+      "world_x": 5612,
+      "world_y": 5238
     },
     {
       "id": 63,
       "castle_id": 16,
       "castle_name": "小沛",
       "dir": "SE",
-      "nav_x": 291,
+      "nav_x": 292,
       "nav_y": 261,
-      "world_x": 5830,
-      "world_y": 5230
+      "world_x": 5848,
+      "world_y": 5238
     },
     {
       "id": 64,
       "castle_id": 17,
       "castle_name": "許昌",
       "dir": "NW",
-      "nav_x": 171,
-      "nav_y": 249,
-      "world_x": 3430,
-      "world_y": 4990
+      "nav_x": 170,
+      "nav_y": 247,
+      "world_x": 3404,
+      "world_y": 4954
     },
     {
       "id": 65,
       "castle_id": 17,
       "castle_name": "許昌",
       "dir": "NE",
-      "nav_x": 187,
-      "nav_y": 249,
-      "world_x": 3750,
-      "world_y": 4990
+      "nav_x": 188,
+      "nav_y": 247,
+      "world_x": 3776,
+      "world_y": 4954
     },
     {
       "id": 66,
       "castle_id": 17,
       "castle_name": "許昌",
       "dir": "SW",
-      "nav_x": 171,
-      "nav_y": 265,
-      "world_x": 3430,
-      "world_y": 5310
+      "nav_x": 170,
+      "nav_y": 266,
+      "world_x": 3404,
+      "world_y": 5326
     },
     {
       "id": 67,
       "castle_id": 17,
       "castle_name": "許昌",
       "dir": "SE",
-      "nav_x": 187,
-      "nav_y": 265,
-      "world_x": 3750,
-      "world_y": 5310
+      "nav_x": 188,
+      "nav_y": 266,
+      "world_x": 3776,
+      "world_y": 5326
     },
     {
       "id": 68,
       "castle_id": 18,
       "castle_name": "譙",
       "dir": "NW",
-      "nav_x": 238,
-      "nav_y": 282,
-      "world_x": 4770,
-      "world_y": 5650
+      "nav_x": 237,
+      "nav_y": 281,
+      "world_x": 4754,
+      "world_y": 5624
     },
     {
       "id": 69,
       "castle_id": 18,
       "castle_name": "譙",
       "dir": "NE",
-      "nav_x": 250,
-      "nav_y": 282,
-      "world_x": 5010,
-      "world_y": 5650
+      "nav_x": 251,
+      "nav_y": 281,
+      "world_x": 5026,
+      "world_y": 5624
     },
     {
       "id": 70,
       "castle_id": 18,
       "castle_name": "譙",
       "dir": "SW",
-      "nav_x": 238,
+      "nav_x": 237,
       "nav_y": 294,
-      "world_x": 4770,
-      "world_y": 5890
+      "world_x": 4754,
+      "world_y": 5896
     },
     {
       "id": 71,
       "castle_id": 18,
       "castle_name": "譙",
       "dir": "SE",
-      "nav_x": 250,
+      "nav_x": 251,
       "nav_y": 294,
-      "world_x": 5010,
-      "world_y": 5890
+      "world_x": 5026,
+      "world_y": 5896
     },
     {
       "id": 72,
       "castle_id": 19,
       "castle_name": "汝南",
       "dir": "NW",
-      "nav_x": 209,
-      "nav_y": 351,
-      "world_x": 4190,
-      "world_y": 7030
+      "nav_x": 207,
+      "nav_y": 349,
+      "world_x": 4152,
+      "world_y": 6982
     },
     {
       "id": 73,
       "castle_id": 19,
       "castle_name": "汝南",
       "dir": "NE",
-      "nav_x": 221,
-      "nav_y": 351,
-      "world_x": 4430,
-      "world_y": 7030
+      "nav_x": 223,
+      "nav_y": 349,
+      "world_x": 4468,
+      "world_y": 6982
     },
     {
       "id": 74,
       "castle_id": 19,
       "castle_name": "汝南",
       "dir": "SW",
-      "nav_x": 209,
-      "nav_y": 363,
-      "world_x": 4190,
-      "world_y": 7270
+      "nav_x": 207,
+      "nav_y": 364,
+      "world_x": 4152,
+      "world_y": 7298
     },
     {
       "id": 75,
       "castle_id": 19,
       "castle_name": "汝南",
       "dir": "SE",
-      "nav_x": 221,
-      "nav_y": 363,
-      "world_x": 4430,
-      "world_y": 7270
+      "nav_x": 223,
+      "nav_y": 364,
+      "world_x": 4468,
+      "world_y": 7298
     },
     {
       "id": 76,
       "castle_id": 20,
       "castle_name": "宛",
       "dir": "NW",
-      "nav_x": 112,
-      "nav_y": 312,
-      "world_x": 2250,
-      "world_y": 6250
+      "nav_x": 110,
+      "nav_y": 310,
+      "world_x": 2212,
+      "world_y": 6202
     },
     {
       "id": 77,
       "castle_id": 20,
       "castle_name": "宛",
       "dir": "NE",
-      "nav_x": 124,
-      "nav_y": 312,
-      "world_x": 2490,
-      "world_y": 6250
+      "nav_x": 126,
+      "nav_y": 310,
+      "world_x": 2528,
+      "world_y": 6202
     },
     {
       "id": 78,
       "castle_id": 20,
       "castle_name": "宛",
       "dir": "SW",
-      "nav_x": 112,
-      "nav_y": 324,
-      "world_x": 2250,
-      "world_y": 6490
+      "nav_x": 110,
+      "nav_y": 325,
+      "world_x": 2212,
+      "world_y": 6518
     },
     {
       "id": 79,
       "castle_id": 20,
       "castle_name": "宛",
       "dir": "SE",
-      "nav_x": 124,
-      "nav_y": 324,
-      "world_x": 2490,
-      "world_y": 6490
+      "nav_x": 126,
+      "nav_y": 325,
+      "world_x": 2528,
+      "world_y": 6518
     },
     {
       "id": 80,
       "castle_id": 21,
       "castle_name": "新野",
       "dir": "NW",
-      "nav_x": 159,
-      "nav_y": 353,
-      "world_x": 3190,
-      "world_y": 7070
+      "nav_x": 158,
+      "nav_y": 352,
+      "world_x": 3172,
+      "world_y": 7042
     },
     {
       "id": 81,
       "castle_id": 21,
       "castle_name": "新野",
       "dir": "NE",
-      "nav_x": 169,
-      "nav_y": 353,
-      "world_x": 3390,
-      "world_y": 7070
+      "nav_x": 170,
+      "nav_y": 352,
+      "world_x": 3408,
+      "world_y": 7042
     },
     {
       "id": 82,
       "castle_id": 21,
       "castle_name": "新野",
       "dir": "SW",
-      "nav_x": 159,
+      "nav_x": 158,
       "nav_y": 363,
-      "world_x": 3190,
-      "world_y": 7270
+      "world_x": 3172,
+      "world_y": 7278
     },
     {
       "id": 83,
       "castle_id": 21,
       "castle_name": "新野",
       "dir": "SE",
-      "nav_x": 169,
+      "nav_x": 170,
       "nav_y": 363,
-      "world_x": 3390,
-      "world_y": 7270
+      "world_x": 3408,
+      "world_y": 7278
     },
     {
       "id": 84,
       "castle_id": 22,
       "castle_name": "襄陽",
       "dir": "NW",
-      "nav_x": 101,
-      "nav_y": 407,
-      "world_x": 2030,
-      "world_y": 8150
+      "nav_x": 100,
+      "nav_y": 405,
+      "world_x": 2004,
+      "world_y": 8114
     },
     {
       "id": 85,
       "castle_id": 22,
       "castle_name": "襄陽",
       "dir": "NE",
-      "nav_x": 117,
-      "nav_y": 407,
-      "world_x": 2350,
-      "world_y": 8150
+      "nav_x": 118,
+      "nav_y": 405,
+      "world_x": 2376,
+      "world_y": 8114
     },
     {
       "id": 86,
       "castle_id": 22,
       "castle_name": "襄陽",
       "dir": "SW",
-      "nav_x": 101,
-      "nav_y": 423,
-      "world_x": 2030,
-      "world_y": 8470
+      "nav_x": 100,
+      "nav_y": 424,
+      "world_x": 2004,
+      "world_y": 8486
     },
     {
       "id": 87,
       "castle_id": 22,
       "castle_name": "襄陽",
       "dir": "SE",
-      "nav_x": 117,
-      "nav_y": 423,
-      "world_x": 2350,
-      "world_y": 8470
+      "nav_x": 118,
+      "nav_y": 424,
+      "world_x": 2376,
+      "world_y": 8486
     },
     {
       "id": 88,
       "castle_id": 23,
       "castle_name": "江夏",
       "dir": "NW",
-      "nav_x": 197,
-      "nav_y": 429,
-      "world_x": 3950,
-      "world_y": 8590
+      "nav_x": 196,
+      "nav_y": 428,
+      "world_x": 3934,
+      "world_y": 8564
     },
     {
       "id": 89,
       "castle_id": 23,
       "castle_name": "江夏",
       "dir": "NE",
-      "nav_x": 209,
-      "nav_y": 429,
-      "world_x": 4190,
-      "world_y": 8590
+      "nav_x": 210,
+      "nav_y": 428,
+      "world_x": 4206,
+      "world_y": 8564
     },
     {
       "id": 90,
       "castle_id": 23,
       "castle_name": "江夏",
       "dir": "SW",
-      "nav_x": 197,
+      "nav_x": 196,
       "nav_y": 441,
-      "world_x": 3950,
-      "world_y": 8830
+      "world_x": 3934,
+      "world_y": 8836
     },
     {
       "id": 91,
       "castle_id": 23,
       "castle_name": "江夏",
       "dir": "SE",
-      "nav_x": 209,
+      "nav_x": 210,
       "nav_y": 441,
-      "world_x": 4190,
-      "world_y": 8830
+      "world_x": 4206,
+      "world_y": 8836
     },
     {
       "id": 92,
       "castle_id": 24,
       "castle_name": "江陵",
       "dir": "NW",
-      "nav_x": 145,
-      "nav_y": 443,
-      "world_x": 2910,
-      "world_y": 8870
+      "nav_x": 143,
+      "nav_y": 441,
+      "world_x": 2872,
+      "world_y": 8822
     },
     {
       "id": 93,
       "castle_id": 24,
       "castle_name": "江陵",
       "dir": "NE",
-      "nav_x": 157,
-      "nav_y": 443,
-      "world_x": 3150,
-      "world_y": 8870
+      "nav_x": 159,
+      "nav_y": 441,
+      "world_x": 3188,
+      "world_y": 8822
     },
     {
       "id": 94,
       "castle_id": 24,
       "castle_name": "江陵",
       "dir": "SW",
-      "nav_x": 145,
-      "nav_y": 455,
-      "world_x": 2910,
-      "world_y": 9110
+      "nav_x": 143,
+      "nav_y": 456,
+      "world_x": 2872,
+      "world_y": 9138
     },
     {
       "id": 95,
       "castle_id": 24,
       "castle_name": "江陵",
       "dir": "SE",
-      "nav_x": 157,
-      "nav_y": 455,
-      "world_x": 3150,
-      "world_y": 9110
+      "nav_x": 159,
+      "nav_y": 456,
+      "world_x": 3188,
+      "world_y": 9138
     },
     {
       "id": 96,
       "castle_id": 25,
       "castle_name": "武陵",
       "dir": "NW",
-      "nav_x": 118,
-      "nav_y": 510,
-      "world_x": 2370,
-      "world_y": 10210
+      "nav_x": 117,
+      "nav_y": 509,
+      "world_x": 2352,
+      "world_y": 10182
     },
     {
       "id": 97,
       "castle_id": 25,
       "castle_name": "武陵",
       "dir": "NE",
-      "nav_x": 128,
-      "nav_y": 510,
-      "world_x": 2570,
-      "world_y": 10210
+      "nav_x": 129,
+      "nav_y": 509,
+      "world_x": 2588,
+      "world_y": 10182
     },
     {
       "id": 98,
       "castle_id": 25,
       "castle_name": "武陵",
       "dir": "SW",
-      "nav_x": 118,
+      "nav_x": 117,
       "nav_y": 520,
-      "world_x": 2370,
-      "world_y": 10410
+      "world_x": 2352,
+      "world_y": 10418
     },
     {
       "id": 99,
       "castle_id": 25,
       "castle_name": "武陵",
       "dir": "SE",
-      "nav_x": 128,
+      "nav_x": 129,
       "nav_y": 520,
-      "world_x": 2570,
-      "world_y": 10410
+      "world_x": 2588,
+      "world_y": 10418
     },
     {
       "id": 100,
       "castle_id": 26,
       "castle_name": "長沙",
       "dir": "NW",
-      "nav_x": 174,
-      "nav_y": 508,
-      "world_x": 3490,
-      "world_y": 10170
+      "nav_x": 173,
+      "nav_y": 507,
+      "world_x": 3474,
+      "world_y": 10144
     },
     {
       "id": 101,
       "castle_id": 26,
       "castle_name": "長沙",
       "dir": "NE",
-      "nav_x": 186,
-      "nav_y": 508,
-      "world_x": 3730,
-      "world_y": 10170
+      "nav_x": 187,
+      "nav_y": 507,
+      "world_x": 3746,
+      "world_y": 10144
     },
     {
       "id": 102,
       "castle_id": 26,
       "castle_name": "長沙",
       "dir": "SW",
-      "nav_x": 174,
+      "nav_x": 173,
       "nav_y": 520,
-      "world_x": 3490,
-      "world_y": 10410
+      "world_x": 3474,
+      "world_y": 10416
     },
     {
       "id": 103,
       "castle_id": 26,
       "castle_name": "長沙",
       "dir": "SE",
-      "nav_x": 186,
+      "nav_x": 187,
       "nav_y": 520,
-      "world_x": 3730,
-      "world_y": 10410
+      "world_x": 3746,
+      "world_y": 10416
     },
     {
       "id": 104,
       "castle_id": 29,
       "castle_name": "壽春",
       "dir": "NW",
-      "nav_x": 267,
-      "nav_y": 353,
-      "world_x": 5350,
-      "world_y": 7070
+      "nav_x": 265,
+      "nav_y": 351,
+      "world_x": 5312,
+      "world_y": 7022
     },
     {
       "id": 105,
       "castle_id": 29,
       "castle_name": "壽春",
       "dir": "NE",
-      "nav_x": 279,
-      "nav_y": 353,
-      "world_x": 5590,
-      "world_y": 7070
+      "nav_x": 281,
+      "nav_y": 351,
+      "world_x": 5628,
+      "world_y": 7022
     },
     {
       "id": 106,
       "castle_id": 29,
       "castle_name": "壽春",
       "dir": "SW",
-      "nav_x": 267,
-      "nav_y": 365,
-      "world_x": 5350,
-      "world_y": 7310
+      "nav_x": 265,
+      "nav_y": 366,
+      "world_x": 5312,
+      "world_y": 7338
     },
     {
       "id": 107,
       "castle_id": 29,
       "castle_name": "壽春",
       "dir": "SE",
-      "nav_x": 279,
-      "nav_y": 365,
-      "world_x": 5590,
-      "world_y": 7310
+      "nav_x": 281,
+      "nav_y": 366,
+      "world_x": 5628,
+      "world_y": 7338
     },
     {
       "id": 108,
       "castle_id": 30,
       "castle_name": "建業",
       "dir": "NW",
-      "nav_x": 315,
-      "nav_y": 359,
-      "world_x": 6310,
-      "world_y": 7190
+      "nav_x": 314,
+      "nav_y": 357,
+      "world_x": 6284,
+      "world_y": 7154
     },
     {
       "id": 109,
       "castle_id": 30,
       "castle_name": "建業",
       "dir": "NE",
-      "nav_x": 331,
-      "nav_y": 359,
-      "world_x": 6630,
-      "world_y": 7190
+      "nav_x": 332,
+      "nav_y": 357,
+      "world_x": 6656,
+      "world_y": 7154
     },
     {
       "id": 110,
       "castle_id": 30,
       "castle_name": "建業",
       "dir": "SW",
-      "nav_x": 315,
-      "nav_y": 375,
-      "world_x": 6310,
-      "world_y": 7510
+      "nav_x": 314,
+      "nav_y": 376,
+      "world_x": 6284,
+      "world_y": 7526
     },
     {
       "id": 111,
       "castle_id": 30,
       "castle_name": "建業",
       "dir": "SE",
-      "nav_x": 331,
-      "nav_y": 375,
-      "world_x": 6630,
-      "world_y": 7510
+      "nav_x": 332,
+      "nav_y": 376,
+      "world_x": 6656,
+      "world_y": 7526
     },
     {
       "id": 112,
       "castle_id": 31,
       "castle_name": "吳",
       "dir": "NW",
-      "nav_x": 317,
-      "nav_y": 431,
-      "world_x": 6350,
-      "world_y": 8630
+      "nav_x": 315,
+      "nav_y": 429,
+      "world_x": 6312,
+      "world_y": 8582
     },
     {
       "id": 113,
       "castle_id": 31,
       "castle_name": "吳",
       "dir": "NE",
-      "nav_x": 329,
-      "nav_y": 431,
-      "world_x": 6590,
-      "world_y": 8630
+      "nav_x": 331,
+      "nav_y": 429,
+      "world_x": 6628,
+      "world_y": 8582
     },
     {
       "id": 114,
       "castle_id": 31,
       "castle_name": "吳",
       "dir": "SW",
-      "nav_x": 317,
-      "nav_y": 443,
-      "world_x": 6350,
-      "world_y": 8870
+      "nav_x": 315,
+      "nav_y": 444,
+      "world_x": 6312,
+      "world_y": 8898
     },
     {
       "id": 115,
       "castle_id": 31,
       "castle_name": "吳",
       "dir": "SE",
-      "nav_x": 329,
-      "nav_y": 443,
-      "world_x": 6590,
-      "world_y": 8870
+      "nav_x": 331,
+      "nav_y": 444,
+      "world_x": 6628,
+      "world_y": 8898
     },
     {
       "id": 116,
       "castle_id": 32,
       "castle_name": "會稽",
       "dir": "NW",
-      "nav_x": 301,
-      "nav_y": 493,
-      "world_x": 6030,
-      "world_y": 9870
+      "nav_x": 300,
+      "nav_y": 492,
+      "world_x": 6014,
+      "world_y": 9844
     },
     {
       "id": 117,
       "castle_id": 32,
       "castle_name": "會稽",
       "dir": "NE",
-      "nav_x": 313,
-      "nav_y": 493,
-      "world_x": 6270,
-      "world_y": 9870
+      "nav_x": 314,
+      "nav_y": 492,
+      "world_x": 6286,
+      "world_y": 9844
     },
     {
       "id": 118,
       "castle_id": 32,
       "castle_name": "會稽",
       "dir": "SW",
-      "nav_x": 301,
+      "nav_x": 300,
       "nav_y": 505,
-      "world_x": 6030,
-      "world_y": 10110
+      "world_x": 6014,
+      "world_y": 10116
     },
     {
       "id": 119,
       "castle_id": 32,
       "castle_name": "會稽",
       "dir": "SE",
-      "nav_x": 313,
+      "nav_x": 314,
       "nav_y": 505,
-      "world_x": 6270,
-      "world_y": 10110
+      "world_x": 6286,
+      "world_y": 10116
     },
     {
       "id": 120,
       "castle_id": 33,
       "castle_name": "廬江",
       "dir": "NW",
-      "nav_x": 246,
-      "nav_y": 420,
-      "world_x": 4930,
-      "world_y": 8410
+      "nav_x": 245,
+      "nav_y": 419,
+      "world_x": 4912,
+      "world_y": 8382
     },
     {
       "id": 121,
       "castle_id": 33,
       "castle_name": "廬江",
       "dir": "NE",
-      "nav_x": 256,
-      "nav_y": 420,
-      "world_x": 5130,
-      "world_y": 8410
+      "nav_x": 257,
+      "nav_y": 419,
+      "world_x": 5148,
+      "world_y": 8382
     },
     {
       "id": 122,
       "castle_id": 33,
       "castle_name": "廬江",
       "dir": "SW",
-      "nav_x": 246,
+      "nav_x": 245,
       "nav_y": 430,
-      "world_x": 4930,
-      "world_y": 8610
+      "world_x": 4912,
+      "world_y": 8618
     },
     {
       "id": 123,
       "castle_id": 33,
       "castle_name": "廬江",
       "dir": "SE",
-      "nav_x": 256,
+      "nav_x": 257,
       "nav_y": 430,
-      "world_x": 5130,
-      "world_y": 8610
+      "world_x": 5148,
+      "world_y": 8618
     },
     {
       "id": 124,
       "castle_id": 34,
       "castle_name": "柴桑",
       "dir": "NW",
-      "nav_x": 231,
-      "nav_y": 501,
-      "world_x": 4630,
-      "world_y": 10030
+      "nav_x": 230,
+      "nav_y": 500,
+      "world_x": 4614,
+      "world_y": 10004
     },
     {
       "id": 125,
       "castle_id": 34,
       "castle_name": "柴桑",
       "dir": "NE",
-      "nav_x": 243,
-      "nav_y": 501,
-      "world_x": 4870,
-      "world_y": 10030
+      "nav_x": 244,
+      "nav_y": 500,
+      "world_x": 4886,
+      "world_y": 10004
     },
     {
       "id": 126,
       "castle_id": 34,
       "castle_name": "柴桑",
       "dir": "SW",
-      "nav_x": 231,
+      "nav_x": 230,
       "nav_y": 513,
-      "world_x": 4630,
-      "world_y": 10270
+      "world_x": 4614,
+      "world_y": 10276
     },
     {
       "id": 127,
       "castle_id": 34,
       "castle_name": "柴桑",
       "dir": "SE",
-      "nav_x": 243,
+      "nav_x": 244,
       "nav_y": 513,
-      "world_x": 4870,
-      "world_y": 10270
+      "world_x": 4886,
+      "world_y": 10276
     },
     {
       "id": 128,
       "castle_id": 35,
       "castle_name": "漢中",
       "dir": "NW",
-      "nav_x": 55,
-      "nav_y": 303,
-      "world_x": 1110,
-      "world_y": 6070
+      "nav_x": 54,
+      "nav_y": 302,
+      "world_x": 1094,
+      "world_y": 6044
     },
     {
       "id": 129,
       "castle_id": 35,
       "castle_name": "漢中",
       "dir": "NE",
-      "nav_x": 67,
-      "nav_y": 303,
-      "world_x": 1350,
-      "world_y": 6070
+      "nav_x": 68,
+      "nav_y": 302,
+      "world_x": 1366,
+      "world_y": 6044
     },
     {
       "id": 130,
       "castle_id": 35,
       "castle_name": "漢中",
       "dir": "SW",
-      "nav_x": 55,
+      "nav_x": 54,
       "nav_y": 315,
-      "world_x": 1110,
-      "world_y": 6310
+      "world_x": 1094,
+      "world_y": 6316
     },
     {
       "id": 131,
       "castle_id": 35,
       "castle_name": "漢中",
       "dir": "SE",
-      "nav_x": 67,
+      "nav_x": 68,
       "nav_y": 315,
-      "world_x": 1350,
-      "world_y": 6310
+      "world_x": 1366,
+      "world_y": 6316
     },
     {
       "id": 132,
       "castle_id": 36,
       "castle_name": "武都",
       "dir": "NW",
-      "nav_x": 8,
-      "nav_y": 190,
-      "world_x": 170,
-      "world_y": 3810
+      "nav_x": 7,
+      "nav_y": 189,
+      "world_x": 152,
+      "world_y": 3782
     },
     {
       "id": 133,
       "castle_id": 36,
       "castle_name": "武都",
       "dir": "NE",
-      "nav_x": 18,
-      "nav_y": 190,
-      "world_x": 370,
-      "world_y": 3810
+      "nav_x": 19,
+      "nav_y": 189,
+      "world_x": 388,
+      "world_y": 3782
     },
     {
       "id": 134,
       "castle_id": 36,
       "castle_name": "武都",
       "dir": "SW",
-      "nav_x": 8,
+      "nav_x": 7,
       "nav_y": 200,
-      "world_x": 170,
-      "world_y": 4010
+      "world_x": 152,
+      "world_y": 4018
     },
     {
       "id": 135,
       "castle_id": 36,
       "castle_name": "武都",
       "dir": "SE",
-      "nav_x": 18,
+      "nav_x": 19,
       "nav_y": 200,
-      "world_x": 370,
-      "world_y": 4010
+      "world_x": 388,
+      "world_y": 4018
     },
     {
       "id": 136,
       "castle_id": 37,
       "castle_name": "梓潼",
       "dir": "NW",
-      "nav_x": 12,
-      "nav_y": 350,
-      "world_x": 250,
-      "world_y": 7010
+      "nav_x": 11,
+      "nav_y": 349,
+      "world_x": 232,
+      "world_y": 6982
     },
     {
       "id": 137,
       "castle_id": 37,
       "castle_name": "梓潼",
       "dir": "NE",
-      "nav_x": 22,
-      "nav_y": 350,
-      "world_x": 450,
-      "world_y": 7010
+      "nav_x": 23,
+      "nav_y": 349,
+      "world_x": 468,
+      "world_y": 6982
     },
     {
       "id": 138,
       "castle_id": 37,
       "castle_name": "梓潼",
       "dir": "SW",
-      "nav_x": 12,
+      "nav_x": 11,
       "nav_y": 360,
-      "world_x": 250,
-      "world_y": 7210
+      "world_x": 232,
+      "world_y": 7218
     },
     {
       "id": 139,
       "castle_id": 37,
       "castle_name": "梓潼",
       "dir": "SE",
-      "nav_x": 22,
+      "nav_x": 23,
       "nav_y": 360,
-      "world_x": 450,
-      "world_y": 7210
+      "world_x": 468,
+      "world_y": 7218
     },
     {
       "id": 140,
       "castle_id": 38,
       "castle_name": "成都",
       "dir": "NW",
-      "nav_x": 6,
-      "nav_y": 440,
-      "world_x": 130,
-      "world_y": 8810
+      "nav_x": 5,
+      "nav_y": 438,
+      "world_x": 104,
+      "world_y": 8774
     },
     {
       "id": 141,
       "castle_id": 38,
       "castle_name": "成都",
       "dir": "NE",
-      "nav_x": 22,
-      "nav_y": 440,
-      "world_x": 450,
-      "world_y": 8810
+      "nav_x": 23,
+      "nav_y": 438,
+      "world_x": 476,
+      "world_y": 8774
     },
     {
       "id": 142,
       "castle_id": 38,
       "castle_name": "成都",
       "dir": "SW",
-      "nav_x": 6,
-      "nav_y": 456,
-      "world_x": 130,
-      "world_y": 9130
+      "nav_x": 5,
+      "nav_y": 457,
+      "world_x": 104,
+      "world_y": 9146
     },
     {
       "id": 143,
       "castle_id": 38,
       "castle_name": "成都",
       "dir": "SE",
-      "nav_x": 22,
-      "nav_y": 456,
-      "world_x": 450,
-      "world_y": 9130
+      "nav_x": 23,
+      "nav_y": 457,
+      "world_x": 476,
+      "world_y": 9146
     },
     {
       "id": 144,
       "castle_id": 39,
       "castle_name": "永安",
       "dir": "NW",
-      "nav_x": 63,
-      "nav_y": 389,
-      "world_x": 1270,
-      "world_y": 7790
+      "nav_x": 62,
+      "nav_y": 388,
+      "world_x": 1252,
+      "world_y": 7762
     },
     {
       "id": 145,
       "castle_id": 39,
       "castle_name": "永安",
       "dir": "NE",
-      "nav_x": 73,
-      "nav_y": 389,
-      "world_x": 1470,
-      "world_y": 7790
+      "nav_x": 74,
+      "nav_y": 388,
+      "world_x": 1488,
+      "world_y": 7762
     },
     {
       "id": 146,
       "castle_id": 39,
       "castle_name": "永安",
       "dir": "SW",
-      "nav_x": 63,
+      "nav_x": 62,
       "nav_y": 399,
-      "world_x": 1270,
-      "world_y": 7990
+      "world_x": 1252,
+      "world_y": 7998
     },
     {
       "id": 147,
       "castle_id": 39,
       "castle_name": "永安",
       "dir": "SE",
-      "nav_x": 73,
+      "nav_x": 74,
       "nav_y": 399,
-      "world_x": 1470,
-      "world_y": 7990
+      "world_x": 1488,
+      "world_y": 7998
     },
     {
       "id": 148,
       "castle_id": 40,
       "castle_name": "江州",
       "dir": "NW",
-      "nav_x": 55,
-      "nav_y": 499,
-      "world_x": 1110,
-      "world_y": 9990
+      "nav_x": 54,
+      "nav_y": 498,
+      "world_x": 1094,
+      "world_y": 9964
     },
     {
       "id": 149,
       "castle_id": 40,
       "castle_name": "江州",
       "dir": "NE",
-      "nav_x": 67,
-      "nav_y": 499,
-      "world_x": 1350,
-      "world_y": 9990
+      "nav_x": 68,
+      "nav_y": 498,
+      "world_x": 1366,
+      "world_y": 9964
     },
     {
       "id": 150,
       "castle_id": 40,
       "castle_name": "江州",
       "dir": "SW",
-      "nav_x": 55,
+      "nav_x": 54,
       "nav_y": 511,
-      "world_x": 1110,
-      "world_y": 10230
+      "world_x": 1094,
+      "world_y": 10236
     },
     {
       "id": 151,
       "castle_id": 40,
       "castle_name": "江州",
       "dir": "SE",
-      "nav_x": 67,
+      "nav_x": 68,
       "nav_y": 511,
-      "world_x": 1350,
-      "world_y": 10230
+      "world_x": 1366,
+      "world_y": 10236
     }
   ]
 }

@@ -58,8 +58,10 @@ var _hit_flash: float = 0.0
 var _next_squad_uid: int = 10000
 
 var _ring_rect: ColorRect = null
+var _fortress_sprite: Sprite2D = null
 
-const INTERACT_RADIUS := 68.0
+const CASTLE_CENTER_Y_OFF := 55.0
+const INTERACT_RADIUS := 82.0
 const ARROW_RANGE := 240.0
 const ARROW_INTERVAL := 1.4
 
@@ -101,6 +103,7 @@ func setup_from_data(c_data: Dictionary, owner_faction: int, general_ids: Array)
 
 	auto_assign_domestic_roles()
 	_recalc_monthly_preview()
+	_refresh_fortress_sprite()
 	queue_redraw()
 
 
@@ -130,21 +133,38 @@ func _create_runtime_general(base: Dictionary) -> Dictionary:
 
 
 func _ready() -> void:
-	z_index = 20
-	# 精致旋转淡金水墨光晕选中圈（替代粗糙 draw_arc）
+	z_index = 22
+	# 100% 闭合汉代高清城郭底图（放在全局 z_index = 8，位于部队与城门之下）
+	_fortress_sprite = Sprite2D.new()
+	_fortress_sprite.position = Vector2(0.0, CASTLE_CENTER_Y_OFF)
+	_fortress_sprite.z_as_relative = false
+	_fortress_sprite.z_index = 8
+	add_child(_fortress_sprite)
+	_refresh_fortress_sprite()
+
+	# 精致旋转淡金水墨光晕选中圈（围绕城心主殿）
 	_ring_rect = ColorRect.new()
-	_ring_rect.size = Vector2(152, 114)
-	_ring_rect.position = Vector2(-76, -57)
+	_ring_rect.size = Vector2(168, 124)
+	_ring_rect.position = Vector2(-84, -36)
 	_ring_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mat := ShaderMaterial.new()
 	mat.shader = RING_SHADER
-	mat.set_shader_parameter("ring_color", Color(0.96, 0.84, 0.42, 0.92))
+	mat.set_shader_parameter("ring_color", Color(0.96, 0.84, 0.42, 0.90))
 	_ring_rect.material = mat
 	_ring_rect.visible = _is_selected
 	add_child(_ring_rect)
 
 	GameState.day_passed.connect(_on_day_passed)
 	GameState.month_passed.connect(_on_month_passed)
+
+
+func _refresh_fortress_sprite() -> void:
+	if _fortress_sprite == null:
+		return
+	var sc := clampi(scale_level, 1, 4)
+	var path := "res://assets/hd/sprites/hd_castle_s%d.png" % sc
+	if ResourceLoader.exists(path):
+		_fortress_sprite.texture = load(path)
 
 
 func register_gate(gate: GateEntity) -> void:
@@ -585,7 +605,7 @@ func set_selected(sel: bool) -> void:
 
 
 func contains_world_point(world_pos: Vector2) -> bool:
-	return position.distance_to(world_pos) <= INTERACT_RADIUS
+	return (position + Vector2(0.0, 26.0)).distance_to(world_pos) <= INTERACT_RADIUS
 
 
 func serialize() -> Dictionary:
@@ -658,7 +678,7 @@ func _draw() -> void:
 	var rw := tsz.x + pad_l + pad_r
 	var rh := 22.0
 	var rx := -rw * 0.5
-	var ry := 34.0
+	var ry := 64.0
 	# 投影 + 卷轴木轴头 + 宣纸暗木底
 	draw_rect(Rect2(rx + 2, ry + 2, rw, rh), Color(0.04, 0.03, 0.02, 0.55))
 	draw_rect(Rect2(rx - 4, ry - 2, 4, rh + 4), Color(0.76, 0.60, 0.30))
