@@ -56,6 +56,8 @@ var _dip_vbox: VBoxContainer
 var _sys_music_btn: Button
 var _sys_sfx_btn: Button
 var _sys_speed_lbl: Label
+var _save_slots_vbox: VBoxContainer
+var _weather_sys: WeatherSystem = null
 
 # 左下悬浮武将技栏
 var _skill_bar: PanelContainer
@@ -427,7 +429,10 @@ func _build_ui() -> void:
 	_ult_sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	uv.add_child(_ult_sub)
 
-	# ==================== 6. 全国城池/武将资讯总表与详细资料卡 ====================
+	# ==================== 6. 全国城池/武将资讯总表与详细资料卡 + 天气特效层 ====================
+	_weather_sys = WeatherSystem.new()
+	root.add_child(_weather_sys)
+
 	_overview_win = OverviewWindow.new()
 	_overview_win.focus_world_pos_requested.connect(func(pos: Vector2, c: CastleEntity):
 		if _world_map != null:
@@ -906,22 +911,39 @@ func _build_diplomacy_tab(parent: Control) -> void:
 func _build_system_tab(parent: Control) -> void:
 	_tab_system = VBoxContainer.new()
 	_tab_system.set_anchors_preset(Control.PRESET_FULL_RECT)
-	(_tab_system as VBoxContainer).add_theme_constant_override("separation", 8)
+	(_tab_system as VBoxContainer).add_theme_constant_override("separation", 6)
 	parent.add_child(_tab_system)
 
-	for item in [["儲 存 遊 戲 進 度", 0, true], ["載 入 存 檔 進 度", 1, false], ["重 新 開 始 本 局", 2, false], ["返 回 主 選 單", 3, false], ["退 出 遊 戲", 4, false]]:
-		var b := _btn(str(item[0]), 14, false, bool(item[2]))
-		b.custom_minimum_size = Vector2(0, 38)
+	# 6 槽位完整存读档列表
+	var sl_hdr := Label.new()
+	sl_hdr.text = "── 六 槽 存 讀 檔（本機獨立進度）──"
+	sl_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sl_hdr.add_theme_font_size_override("font_size", 11)
+	sl_hdr.add_theme_color_override("font_color", Color(0.98, 0.86, 0.48))
+	_tab_system.add_child(sl_hdr)
+
+	var sl_sc := ScrollContainer.new()
+	sl_sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_tab_system.add_child(sl_sc)
+	_save_slots_vbox = VBoxContainer.new()
+	_save_slots_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_save_slots_vbox.add_theme_constant_override("separation", 4)
+	sl_sc.add_child(_save_slots_vbox)
+
+	var ctrl_h := HBoxContainer.new()
+	ctrl_h.add_theme_constant_override("separation", 6)
+	_tab_system.add_child(ctrl_h)
+	for item in [["重開本局", 2], ["主選單", 3], ["退出遊戲", 4]]:
+		var b := _btn(str(item[0]), 12)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var op: int = int(item[1])
 		b.pressed.connect(func():
 			AudioManager.play_sfx("ui_click")
-			if op == 0: GameState.save_game_to_disk()
-			elif op == 1 and _world_map != null and GameState.has_save_file(): _world_map.load_from_save()
-			elif op == 2 and _world_map != null: _world_map.load_scenario(GameState.current_scenario_id, GameState.player_faction_id)
+			if op == 2 and _world_map != null: _world_map.load_scenario(GameState.current_scenario_id, GameState.player_faction_id)
 			elif op == 3: get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
 			elif op == 4: get_tree().quit()
 		)
-		_tab_system.add_child(b)
+		ctrl_h.add_child(b)
 
 	var audio_h := HBoxContainer.new()
 	audio_h.add_theme_constant_override("separation", 8)
@@ -1145,47 +1167,94 @@ func _refresh_battle() -> void:
 
 func _refresh_diplomacy() -> void:
 	for ch in _dip_vbox.get_children(): ch.queue_free()
-	for fid in [1, 2, 3, 4, 5, 6, 7]:
+	var my_castles := 0
+	for c in GameState.castles:
+		if is_instance_valid(c) and c.faction_id == GameState.player_faction_id: my_castles += 1
+
+	var peace_rates: Array = GameData.balance_tables.get("diplomacy_rates", {}).get("peace_ref", [50, 60, 70, 80, 90])
+	var ally_rates: Array = GameData.balance_tables.get("diplomacy_rates", {}).get("contract_ref", [60, 70, 80, 90, 95])
+	var d_idx := clampi(GameState.difficulty, 0, 4)
+
+	for fid in [1, 2, 3, 4, 5, 6, 7, 8]:
 		if fid == GameState.player_faction_id: continue
+		var cnt := 0
+		for c in GameState.castles:
+			if is_instance_valid(c) and c.faction_id == fid: cnt += 1
+		if cnt == 0: continue
+
 		var p := PanelContainer.new()
 		p.add_theme_stylebox_override("panel", _panel_style(Color(0.15, 0.12, 0.09, 0.94), Color(0.58, 0.46, 0.26, 0.85), 5))
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
+		row.add_theme_constant_override("separation", 5)
 		p.add_child(row)
 
 		var fac: Dictionary = GameData.factions_by_id.get(fid, {})
 		var lg: Dictionary = GameData.generals_by_id.get(int(fac.get("leader_id", 1)), {})
 		var head := TextureRect.new()
-		head.custom_minimum_size = Vector2(44, 44)
+		head.custom_minimum_size = Vector2(40, 40)
 		head.texture = GameData.get_head_texture(int(lg.get("portrait_id", 1)))
 		head.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		head.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		row.add_child(head)
 
-		var cnt := 0
-		for c in GameState.castles:
-			if is_instance_valid(c) and c.faction_id == fid: cnt += 1
 		var st := GameState.get_dip_status(GameState.player_faction_id, fid)
 		var st_txt: String = ["交戰", "停戰", "同盟"][st]
+		var rel := GameState.get_dip_relation(GameState.player_faction_id, fid)
 		var lbl := Label.new()
-		lbl.text = "%s（%d城）\n%s・友好 %d" % [GameData.get_faction_name(fid), cnt, st_txt, GameState.get_dip_relation(GameState.player_faction_id, fid)]
+		lbl.text = "%s(%d城)\n%s・友%d" % [GameData.get_faction_name(fid), cnt, st_txt, rel]
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lbl.add_theme_font_size_override("font_size", 11)
 		row.add_child(lbl)
 
 		var f_id: int = fid
 		if st == GameState.DipStatus.WAR:
-			var bt := _btn("停戰", 11)
-			bt.pressed.connect(func(): AudioManager.play_sfx("ui_click"); GameState.set_dip_status(GameState.player_faction_id, f_id, GameState.DipStatus.TRUCE, 15))
+			var bt := _btn("停戰", 10)
+			bt.pressed.connect(func():
+				var req: int = int(peace_rates[d_idx]) if d_idx < peace_rates.size() else 65
+				if randi() % 100 < clampi(100 - req + rel, 25, 92):
+					AudioManager.play_sfx("ui_click")
+					GameState.set_dip_status(GameState.player_faction_id, f_id, GameState.DipStatus.TRUCE, 18)
+					GameState.push_log("外交成功！與【%s】達成停戰協議！" % GameData.get_faction_name(f_id), Color(0.65, 1.0, 0.72))
+				else:
+					AudioManager.play_sfx("alarm_danger")
+					GameState.push_log("【%s】拒絕了我方的停戰請求！" % GameData.get_faction_name(f_id), Color(0.95, 0.65, 0.45))
+			)
 			row.add_child(bt)
 		elif st == GameState.DipStatus.TRUCE:
-			var ba := _btn("結盟", 11, false, true)
-			ba.pressed.connect(func(): AudioManager.play_sfx("level_up"); GameState.set_dip_status(GameState.player_faction_id, f_id, GameState.DipStatus.ALLY, 25))
+			var ba := _btn("結盟", 10, false, true)
+			ba.pressed.connect(func():
+				var req: int = int(ally_rates[d_idx]) if d_idx < ally_rates.size() else 70
+				if randi() % 100 < clampi(100 - req + rel, 25, 92):
+					AudioManager.play_sfx("level_up")
+					GameState.set_dip_status(GameState.player_faction_id, f_id, GameState.DipStatus.ALLY, 25)
+					GameState.push_log("締結同盟！與【%s】共圖大業！" % GameData.get_faction_name(f_id), Color(0.65, 1.0, 0.72))
+				else:
+					GameState.push_log("【%s】暫不願結盟，請先提升友好度。" % GameData.get_faction_name(f_id), Color(0.95, 0.72, 0.45))
+			)
 			row.add_child(ba)
 		if st != GameState.DipStatus.WAR:
-			var bw := _btn("宣戰", 11)
-			bw.pressed.connect(func(): AudioManager.play_sfx("battle_start"); GameState.set_dip_status(GameState.player_faction_id, f_id, GameState.DipStatus.WAR, -30))
+			var bw := _btn("宣戰", 10)
+			bw.pressed.connect(func(): AudioManager.play_sfx("battle_start"); GameState.set_dip_status(GameState.player_faction_id, f_id, GameState.DipStatus.WAR, -35))
 			row.add_child(bw)
+		# 劝降弱小势力（我方城池 >= 对方 2.5 倍且对方 <= 2 城）
+		if cnt <= 2 and my_castles >= maxi(3, int(ceil(float(cnt) * 2.5))):
+			var bs := _btn("勸降", 10, false, true)
+			bs.pressed.connect(func():
+				if randf() < 0.58:
+					AudioManager.play_sfx("capture_win")
+					for oc: CastleEntity in GameState.castles:
+						if is_instance_valid(oc) and oc.faction_id == f_id:
+							oc.faction_id = GameState.player_faction_id
+							oc.queue_redraw()
+					for u: ArmyUnit in GameState.armies:
+						if is_instance_valid(u) and not u.is_dead and u.faction_id == f_id:
+							u.faction_id = GameState.player_faction_id; u._apply_current_appearance()
+					GameState.push_log("威震四海！【%s】舉國歸降，全境城將併入我方！" % GameData.get_faction_name(f_id), Color(1.0, 0.90, 0.36))
+					_refresh_diplomacy(); GameState.check_victory_state()
+				else:
+					GameState.push_log("【%s】寧死不屈，拒絕勸降！" % GameData.get_faction_name(f_id), Color(0.95, 0.55, 0.42))
+			)
+			row.add_child(bs)
 		_dip_vbox.add_child(p)
 
 
@@ -1193,6 +1262,36 @@ func _refresh_system() -> void:
 	_sys_music_btn.text = "音樂：開" if AudioManager.music_enabled else "音樂：關"
 	_sys_sfx_btn.text = "音效：開" if AudioManager.sfx_enabled else "音效：關"
 	_sys_speed_lbl.text = "目前時間流速：%.1fx" % GameState.speed_mult
+	if _save_slots_vbox == null: return
+	for ch in _save_slots_vbox.get_children(): ch.queue_free()
+	for s in range(1, 7):
+		var sum := GameState.get_slot_summary(s)
+		var slot_idx: int = s
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
+		var info := Label.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.clip_text = true
+		info.add_theme_font_size_override("font_size", 10)
+		if bool(sum.get("exists", false)):
+			info.text = "槽%d:%s %s(%d城)" % [s, str(sum["faction_name"]), str(sum["date_str"]), int(sum["castle_count"])]
+			info.add_theme_color_override("font_color", Color(0.96, 0.92, 0.78))
+		else:
+			info.text = "槽%d: （空存檔）" % s
+			info.add_theme_color_override("font_color", Color(0.58, 0.54, 0.48))
+		row.add_child(info)
+		var b_sv := _btn("存", 10, false, true)
+		b_sv.pressed.connect(func():
+			if _world_map != null: _world_map.save_to_slot(slot_idx); _refresh_system()
+		)
+		row.add_child(b_sv)
+		var b_ld := _btn("讀", 10)
+		b_ld.disabled = not bool(sum.get("exists", false))
+		b_ld.pressed.connect(func():
+			if _world_map != null: _world_map.load_from_save(slot_idx); _refresh_all()
+		)
+		row.add_child(b_ld)
+		_save_slots_vbox.add_child(row)
 
 
 func _make_portrait_card(pid: int, title: String, badge: String, selected: bool, hp_ratio: float) -> Button:

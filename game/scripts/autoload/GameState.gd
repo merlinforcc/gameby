@@ -46,6 +46,9 @@ var is_game_over: bool = false
 
 # 外交关系表：key = "min_id:max_id" -> {"status": DipStatus, "relation": int (0..100)}
 var diplomacy: Dictionary = {}
+# M4 已触发的历史武将登场 ID 记录
+var triggered_history_gids: Dictionary = {}
+var current_scenario_name: String = "196年・群雄割據"
 
 
 func reset_for_scenario(scenario: Dictionary, chosen_player_fid: int = -1) -> void:
@@ -55,11 +58,13 @@ func reset_for_scenario(scenario: Dictionary, chosen_player_fid: int = -1) -> vo
 	total_days = 0
 	player_faction_id = chosen_player_fid if chosen_player_fid > 0 else int(scenario.get("player_faction_id", 1))
 	current_scenario_id = str(scenario.get("id", "all_china_38"))
+	current_scenario_name = str(scenario.get("name", "196年・群雄割據"))
 	paused = false
 	speed_mult = 1.0
 	_day_accum = 0.0
 	castles.clear()
 	armies.clear()
+	triggered_history_gids.clear()
 	selected_castle = null
 	selected_armies.clear()
 	control_groups.clear()
@@ -223,36 +228,88 @@ func check_victory_state() -> void:
 		game_over.emit(true, "四海歸心！%s 終成一統天下大業！" % GameData.get_faction_name(player_faction_id))
 
 
-func save_game_to_disk() -> bool:
+func _slot_path(slot: int) -> String:
+	var s := clampi(slot, 1, 6)
+	return "user://saves/slot_%d.json" % s
+
+
+func save_game_to_disk(slot: int = 1, gates_arr: Array = [], convoys_arr: Array = [], camps_arr: Array = []) -> bool:
+	DirAccess.make_dir_recursive_absolute("user://saves")
 	var data := {
+		"slot": clampi(slot, 1, 6),
+		"saved_at": Time.get_datetime_string_from_system(false, true),
+		"scenario_id": current_scenario_id,
+		"scenario_name": current_scenario_name,
 		"year": year, "month": month, "day": day, "total_days": total_days,
 		"player_faction_id": player_faction_id, "difficulty": difficulty,
-		"scenario_id": current_scenario_id, "diplomacy": diplomacy,
+		"diplomacy": diplomacy,
+		"triggered_history_gids": triggered_history_gids,
 		"rally_x": rally_point.x, "rally_y": rally_point.y,
-		"castles": [], "armies": [],
+		"castles": [], "armies": [], "gates": [], "convoys": [], "bandit_camps": [],
 	}
+	var pc := 0
 	for c in castles:
 		if is_instance_valid(c):
+			if c.faction_id == player_faction_id: pc += 1
 			data["castles"].append(c.serialize())
+	data["player_castle_count"] = pc
 	for u in armies:
 		if is_instance_valid(u) and not u.is_dead:
 			data["armies"].append(u.serialize())
-	var f := FileAccess.open("user://sgby_save.json", FileAccess.WRITE)
+	for g in gates_arr:
+		if is_instance_valid(g):
+			data["gates"].append({"id": g.gate_id, "hp": g.hp})
+	for cv in convoys_arr:
+		if is_instance_valid(cv) and not cv.is_done:
+			data["convoys"].append(cv.serialize())
+	for bc in camps_arr:
+		if is_instance_valid(bc) and not bc.is_destroyed:
+			data["bandit_camps"].append(bc.serialize())
+
+	var f := FileAccess.open(_slot_path(slot), FileAccess.WRITE)
 	if f == null:
 		return false
 	f.store_string(JSON.stringify(data))
 	f.close()
-	push_log("遊戲進度已儲存至本機存檔！", Color(0.65, 1.0, 0.72))
+	push_log("遊戲進度已儲存至【存檔 %d】！" % clampi(slot, 1, 6), Color(0.65, 1.0, 0.72))
 	AudioManager.play_sfx("ui_click")
 	return true
 
 
-func has_save_file() -> bool:
+func has_save_file(slot: int = -1) -> bool:
+	if slot > 0:
+		return FileAccess.file_exists(_slot_path(slot))
+	for s in range(1, 7):
+		if FileAccess.file_exists(_slot_path(s)):
+			return true
 	return FileAccess.file_exists("user://sgby_save.json")
 
 
-func read_save_file() -> Dictionary:
-	if not has_save_file():
-		return {}
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://sgby_save.json"))
+func get_slot_summary(slot: int) -> Dictionary:
+	var p := _slot_path(slot)
+	if not FileAccess.file_exists(p):
+		return {"exists": false, "slot": slot}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
+	if not (parsed is Dictionary):
+		return {"exists": false, "slot": slot}
+	var d: Dictionary = parsed
+	return {
+		"exists": true,
+		"slot": slot,
+		"scenario_name": str(d.get("scenario_name", "一統天下")),
+		"faction_name": GameData.get_faction_name(int(d.get("player_faction_id", 1))),
+		"date_str": "%d年%02d月%02d日" % [int(d.get("year", 196)), int(d.get("month", 1)), int(d.get("day", 1))],
+		"castle_count": int(d.get("player_castle_count", 0)),
+		"saved_at": str(d.get("saved_at", "")),
+	}
+
+
+func read_save_file(slot: int = 1) -> Dictionary:
+	var p := _slot_path(slot)
+	if not FileAccess.file_exists(p):
+		if FileAccess.file_exists("user://sgby_save.json"):
+			p = "user://sgby_save.json"
+		else:
+			return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
 	return parsed if parsed is Dictionary else {}

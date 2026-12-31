@@ -41,10 +41,12 @@ func _ready() -> void:
 	_update_camera_offset()
 	CursorManager.set_cursor("default")
 	GameState.camera_shake_requested.connect(_on_camera_shake)
+	GameState.day_passed.connect(_on_world_day_passed)
+	GameState.month_passed.connect(_on_world_month_passed)
 	AudioManager.play_bgm("bgm_main")
-	if GameState.pending_load_save and GameState.has_save_file():
+	if GameState.pending_load_save and GameState.has_save_file(GameState.pending_load_slot):
 		GameState.pending_load_save = false
-		load_from_save()
+		load_from_save(GameState.pending_load_slot)
 	else:
 		load_scenario(GameState.current_scenario_id, GameState.player_faction_id)
 
@@ -140,6 +142,12 @@ func load_scenario(scenario_id: String, chosen_player_fid: int = -1) -> void:
 		camera.position = Vector2(2520.0, 4660.0)
 
 	_spawn_world_caravans_and_camps()
+	# 预跳过早于当前剧本起始年份的过往历史事件，确保名将按当前时代之后的年份自然逐年登场
+	var start_ord := GameState.year * 10000 + GameState.month * 100 + GameState.day
+	for ev in GameData.history_events:
+		var ev_ord := int(ev.get("year", 999)) * 10000 + int(ev.get("month", 1)) * 100 + int(ev.get("day", 1))
+		if ev_ord < start_ord:
+			GameState.triggered_history_gids[str(int(ev.get("general_id", 0)))] = true
 	_update_map_chunks()
 	GameState.push_log("【%s】一統天下開局！已啟用 A* 尋路、四向獨立城門、商隊運糧與山寨刷寶" % GameData.get_faction_name(GameState.player_faction_id), Color(0.98, 0.88, 0.48))
 
@@ -209,8 +217,117 @@ func dispatch_transport_convoy(from_castle: CastleEntity, to_castle: CastleEntit
 	return true
 
 
-func load_from_save() -> void:
-	var d := GameState.read_save_file()
+func _on_world_day_passed(y: int, m: int, d: int) -> void:
+	# M4：216 名历史武将按年月日陆续登场（出仕本势力或现身原野待说服）
+	if GameState.is_game_over or GameData.history_events.is_empty():
+		return
+	var cur_ord := y * 10000 + m * 100 + d
+	for ev in GameData.history_events:
+		var gid := int(ev.get("general_id", 0))
+		if gid <= 0 or GameState.triggered_history_gids.has(str(gid)):
+			continue
+		var ev_ord := int(ev.get("year", 999)) * 10000 + int(ev.get("month", 1)) * 100 + int(ev.get("day", 1))
+		if ev_ord > cur_ord:
+			continue
+		GameState.triggered_history_gids[str(gid)] = true
+		if _is_general_already_present(gid) or not GameData.generals_by_id.has(gid):
+			continue
+		var base_g: Dictionary = GameData.generals_by_id[gid]
+		var target_fid := int(ev.get("faction_id", 0))
+		var target_c: CastleEntity = null
+		if target_fid > 0:
+			for c: CastleEntity in GameState.castles:
+				if is_instance_valid(c) and c.faction_id == target_fid:
+					target_c = c
+					break
+		if target_c != null:
+			var rec := _make_runtime_general_rec(base_g)
+			target_c.garrison_generals.append(rec)
+			if target_fid == GameState.player_faction_id:
+				AudioManager.play_sfx("level_up")
+			GameState.push_log("【史實登場】名將「%s」慕名投效 %s，進駐【%s】！" % [str(base_g["name"]), GameData.get_faction_name(target_fid), target_c.castle_name], Color(1.0, 0.90, 0.42))
+		else:
+			# 化为野外在野武将，可派带「說服」技之将领招揽！
+			var anchor_c: CastleEntity = GameState.castles[randi() % GameState.castles.size()] if not GameState.castles.is_empty() else null
+			if anchor_c != null:
+				var spawn_p := _find_open_land_near(anchor_c.position + Vector2(randf_range(-420.0, 420.0), randf_range(-420.0, 420.0)))
+				var unit: ArmyUnit = ARMY_SCENE.instantiate()
+				entities_root.add_child(unit)
+				unit.position = spawn_p
+				unit.setup(0, _make_runtime_general_rec(base_g), null)
+				unit.stance = ArmyUnit.Stance.HOLD
+				unit.unit_destroyed.connect(_on_army_removed)
+				unit.unit_entered_castle.connect(_on_army_entered_castle)
+				GameState.armies.append(unit)
+				GameState.push_log("【在野名將】「%s」現身【%s】原野！可派具「說服」技武將招攬！" % [str(base_g["name"]), anchor_c.castle_name], Color(0.62, 0.96, 1.0))
+
+
+func _is_general_already_present(gid: int) -> bool:
+	for c: CastleEntity in GameState.castles:
+		if not is_instance_valid(c): continue
+		for g in c.garrison_generals:
+			if int(g["id"]) == gid: return true
+		for p in c.prisoners:
+			if int(p["id"]) == gid: return true
+	for u: ArmyUnit in GameState.armies:
+		if is_instance_valid(u) and not u.is_dead and u.general_id == gid:
+			return true
+	return false
+
+
+func _make_runtime_general_rec(base: Dictionary) -> Dictionary:
+	var lv := maxi(1, int(base.get("level", 1)))
+	var max_t := maxi(50, int(base.get("max_troops", 50)) + (lv - 1) * 15)
+	return {
+		"id": int(base["id"]), "name": str(base["name"]), "portrait_id": int(base.get("portrait_id", 1)),
+		"soldier_id": int(base.get("soldier_id", 0)), "level": lv, "exp": 0,
+		"leadership": int(base.get("leadership", 70)), "force": int(base.get("force", 70)),
+		"intellect": int(base.get("intellect", 70)), "loyalty": int(base.get("loyalty", 85)),
+		"troops": max_t, "max_troops": max_t,
+		"hp": 140.0 + float(base.get("force", 70)) * 1.4, "max_hp": 140.0 + float(base.get("force", 70)) * 1.4,
+		"mp": 85.0 + float(base.get("intellect", 70)) * 0.8, "max_mp": 85.0 + float(base.get("intellect", 70)) * 0.8,
+		"skills": base.get("skills", {}).duplicate(), "is_squad": false,
+	}
+
+
+func _on_world_month_passed(_y: int, m: int) -> void:
+	if GameState.is_game_over or GameState.castles.is_empty():
+		return
+	# 1. 7 种天灾（严格按 balance_tables.json）
+	if randf() < 0.24:
+		var dtypes: Array = GameData.balance_tables.get("disaster_types", ["水災", "旱災", "蝗災", "瘟疫", "龍捲風", "大雪", "地震"])
+		var ddeduct: Array = GameData.balance_tables.get("disaster_deduct", [5, 5, 5, 5, 3, 3, 4])
+		var idx := randi() % dtypes.size()
+		# 冬季偏大雪，夏季偏水旱蝗
+		if m in [11, 12, 1] and randf() < 0.55: idx = mini(5, dtypes.size() - 1)
+		elif m in [6, 7, 8] and randf() < 0.50: idx = randi() % mini(3, dtypes.size())
+		var dtype: String = str(dtypes[idx])
+		var ded: float = float(ddeduct[idx]) if idx < ddeduct.size() else 4.0
+		var victim: CastleEntity = GameState.castles[randi() % GameState.castles.size()]
+		if is_instance_valid(victim):
+			victim.population = maxf(victim.pop_min, victim.population * (1.0 - ded * 0.02))
+			victim.dev = maxf(10.0, victim.dev - ded)
+			victim.order_val = maxf(10.0, victim.order_val - ded)
+			var msg := "【天災警報】%s 降臨【%s】！農商治安受損！" % [dtype, victim.castle_name]
+			GameState.weather_changed.emit(dtype, msg)
+			GameState.push_log(msg, Color(1.0, 0.55, 0.32))
+			AudioManager.play_sfx("alarm_danger", 1000, -5.0)
+
+	# 2. 低治安百姓暴动
+	for c: CastleEntity in GameState.castles:
+		if is_instance_valid(c) and c.faction_id != 0 and c.order_val < 25.0 and randf() < 0.35:
+			c.castle_hp = maxf(100.0, c.castle_hp - 120.0)
+			c.population = maxf(c.pop_min, c.population * 0.90)
+			c.order_val = minf(c.order_max, c.order_val + 10.0)
+			GameState.push_log("【百姓暴動】【%s】治安低落爆發民變，城防與人口受損！" % c.castle_name, Color(1.0, 0.42, 0.28))
+
+
+func save_to_slot(slot: int) -> bool:
+	return GameState.save_game_to_disk(slot, gates_list, convoys, bandit_camps)
+
+
+func load_from_save(slot: int = 1) -> void:
+	var d := GameState.read_save_file(slot)
 	if d.is_empty():
 		load_scenario("all_china_38", GameState.player_faction_id)
 		return
@@ -218,13 +335,17 @@ func load_from_save() -> void:
 	for u in GameState.armies.duplicate():
 		if is_instance_valid(u): u.queue_free()
 	GameState.armies.clear()
+	for cv in convoys.duplicate():
+		if is_instance_valid(cv): cv.queue_free()
+	convoys.clear()
 
 	GameState.year = int(d.get("year", 196))
 	GameState.month = int(d.get("month", 1))
 	GameState.day = int(d.get("day", 1))
 	GameState.total_days = int(d.get("total_days", 0))
-	GameState.difficulty = int(d.get("difficulty", 1))
+	GameState.difficulty = int(d.get("difficulty", 2))
 	GameState.diplomacy = d.get("diplomacy", GameState.diplomacy)
+	GameState.triggered_history_gids = d.get("triggered_history_gids", {})
 	GameState.rally_point = Vector2(float(d.get("rally_x", 0.0)), float(d.get("rally_y", 0.0)))
 
 	var c_map: Dictionary = {}
@@ -232,6 +353,15 @@ func load_from_save() -> void:
 	for cs in d.get("castles", []):
 		var cid := int(cs.get("castle_id", 0))
 		if c_map.has(cid): (c_map[cid] as CastleEntity).deserialize(cs)
+
+	var g_map: Dictionary = {}
+	for g: GateEntity in gates_list: g_map[g.gate_id] = g
+	for gs in d.get("gates", []):
+		var gid := int(gs.get("id", -1))
+		if g_map.has(gid):
+			var gt: GateEntity = g_map[gid]
+			gt.hp = float(gs.get("hp", gt.max_hp))
+			gt.queue_redraw()
 
 	for a_rec in d.get("armies", []):
 		var unit: ArmyUnit = ARMY_SCENE.instantiate()
@@ -244,8 +374,23 @@ func load_from_save() -> void:
 		unit.unit_entered_castle.connect(_on_army_entered_castle)
 		GameState.armies.append(unit)
 
+	for cv_rec in d.get("convoys", []):
+		var tc_id := int(cv_rec.get("target_cid", 0))
+		if c_map.has(tc_id):
+			var m := MerchantUnit.new()
+			entities_root.add_child(m)
+			m.position = Vector2(float(cv_rec.get("x", 2000.0)), float(cv_rec.get("y", 4000.0)))
+			m.kind = str(cv_rec.get("kind", "merchant"))
+			m.faction_id = int(cv_rec.get("faction_id", 0))
+			m.target_castle = c_map[tc_id]
+			m.cargo_gold = float(cv_rec.get("cargo_gold", 200.0))
+			m.cargo_food = float(cv_rec.get("cargo_food", 300.0))
+			m._request_path(m.target_castle.position)
+			m.convoy_finished.connect(func(u): convoys.erase(u))
+			convoys.append(m)
+
 	focus_next_player_castle()
-	GameState.push_log("已載入存檔進度！", Color(0.65, 1.0, 0.72))
+	GameState.push_log("已從【存檔 %d】載入進度！" % clampi(slot, 1, 6), Color(0.65, 1.0, 0.72))
 
 
 func _on_castle_spawn_army(castle: CastleEntity, general_record: Dictionary, _is_squad: bool) -> void:

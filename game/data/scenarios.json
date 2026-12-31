@@ -55,33 +55,63 @@
       "leader_id": 124,
       "color": "#F2994A",
       "is_player": false
+    },
+    {
+      "id": 8,
+      "name": "董卓軍",
+      "leader_id": 171,
+      "color": "#5C242E"
     }
   ],
   "scenarios": [
     {
-      "id": "zhongyuan_mvp",
-      "name": "群雄割據・中原逐鹿（15城簡化版）",
-      "start_year": 196,
+      "id": "era_189_dongzhuo",
+      "name": "189年・群雄討董",
+      "start_year": 189,
       "start_month": 1,
       "start_day": 1,
       "player_faction_id": 1,
+      "include_all_valid_castles": true,
+      "era_map": "res://assets/sgby/menus/bigmap01.png",
+      "desc": "公元189年，董卓廢少帝、焚洛陽，挾天子以令諸侯。天下十八路諸侯會盟討董，亂世大幕由此拉開！",
+      "playable_factions": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8
+      ],
       "castle_setups": [
         {
-          "castle_id": 5,
-          "faction_id": 4,
+          "castle_id": 11,
+          "faction_id": 8,
           "generals": [
-            131,
-            56,
-            30
+            171,
+            81,
+            160,
+            26
           ]
         },
         {
-          "castle_id": 7,
-          "faction_id": 4,
+          "castle_id": 12,
+          "faction_id": 8,
           "generals": [
-            117,
-            191,
-            145
+            87,
+            148,
+            28,
+            237
+          ]
+        },
+        {
+          "castle_id": 6,
+          "faction_id": 1,
+          "generals": [
+            1,
+            2,
+            3,
+            5
           ]
         },
         {
@@ -90,119 +120,65 @@
           "generals": [
             16,
             20,
-            22,
-            23
-          ]
-        },
-        {
-          "castle_id": 17,
-          "faction_id": 2,
-          "generals": [
-            18,
-            19,
             21,
+            18,
             24
           ]
         },
         {
-          "castle_id": 11,
-          "faction_id": 0,
-          "generals": []
-        },
-        {
-          "castle_id": 12,
-          "faction_id": 7,
+          "castle_id": 26,
+          "faction_id": 3,
           "generals": [
-            124,
-            13,
-            29,
-            133
+            110,
+            32,
+            33,
+            41
           ]
         },
         {
-          "castle_id": 15,
-          "faction_id": 5,
+          "castle_id": 5,
+          "faction_id": 4,
           "generals": [
-            81,
-            28,
-            237,
-            152
+            117,
+            131,
+            56,
+            97
           ]
         },
         {
-          "castle_id": 16,
-          "faction_id": 1,
+          "castle_id": 7,
+          "faction_id": 4,
           "generals": [
-            1,
-            2,
-            3,
-            5,
-            9
+            191,
+            127,
+            30
           ]
-        },
-        {
-          "castle_id": 19,
-          "faction_id": 1,
-          "generals": [
-            8,
-            10,
-            11
-          ]
-        },
-        {
-          "castle_id": 21,
-          "faction_id": 0,
-          "generals": []
         },
         {
           "castle_id": 22,
           "faction_id": 6,
           "generals": [
             182,
-            196,
-            12
-          ]
-        },
-        {
-          "castle_id": 24,
-          "faction_id": 6,
-          "generals": [
             164,
-            26
+            196,
+            55
           ]
         },
         {
-          "castle_id": 29,
-          "faction_id": 0,
-          "generals": []
-        },
-        {
-          "castle_id": 30,
-          "faction_id": 3,
+          "castle_id": 14,
+          "faction_id": 7,
           "generals": [
-            31,
-            32,
-            34,
-            40,
-            41
-          ]
-        },
-        {
-          "castle_id": 31,
-          "faction_id": 3,
-          "generals": [
-            33,
-            38,
-            42,
-            43
+            124,
+            13,
+            29,
+            208
           ]
         }
-      ],
-      "include_all_valid_castles": false
+      ]
     },
     {
       "id": "all_china_38",
-      "name": "一統天下・全境38城",
+      "name": "196年・群雄割據",
       "start_year": 196,
       "start_month": 1,
       "start_day": 1,
@@ -340,7 +316,334 @@
           ]
         }
       ],
-      "include_all_valid_castles": true
+      "include_all_valid_castles": true,
+      "era_map": "res://assets/sgby/menus/bigmap02.png",
+      "desc": "公元196年，群雄並起割據九州。曹操迎獻帝於許昌，劉備駐小沛，呂布據下邳，袁紹雄霸河北，孫權初定江東。",
+      "playable_factions": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "id": "era_200_guandu",
+      "name": "200年・官渡赤壁",
+      "start_year": 200,
+      "start_month": 3,
+      "start_day": 1,
+      "player_faction_id": 2,
+      "include_all_valid_castles": true,
+      "era_map": "res://assets/sgby/menus/bigmap03.png",
+      "desc": "公元200年，官渡之戰一觸即發！袁紹擁兵河北四州，曹操坐鎮許昌洛陽，孫權繼承江東基業，劉備屯兵新野靜待天時。",
+      "playable_factions": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7
+      ],
+      "castle_setups": [
+        {
+          "castle_id": 17,
+          "faction_id": 2,
+          "generals": [
+            16,
+            20,
+            22,
+            23,
+            146
+          ]
+        },
+        {
+          "castle_id": 11,
+          "faction_id": 2,
+          "generals": [
+            21,
+            25,
+            28
+          ]
+        },
+        {
+          "castle_id": 10,
+          "faction_id": 2,
+          "generals": [
+            18,
+            47,
+            192
+          ]
+        },
+        {
+          "castle_id": 9,
+          "faction_id": 2,
+          "generals": [
+            26,
+            27
+          ]
+        },
+        {
+          "castle_id": 7,
+          "faction_id": 4,
+          "generals": [
+            117,
+            131,
+            56,
+            97
+          ]
+        },
+        {
+          "castle_id": 5,
+          "faction_id": 4,
+          "generals": [
+            191,
+            127,
+            30
+          ]
+        },
+        {
+          "castle_id": 2,
+          "faction_id": 4,
+          "generals": [
+            3,
+            122
+          ]
+        },
+        {
+          "castle_id": 30,
+          "faction_id": 3,
+          "generals": [
+            31,
+            34,
+            35,
+            39
+          ]
+        },
+        {
+          "castle_id": 31,
+          "faction_id": 3,
+          "generals": [
+            40,
+            41,
+            33,
+            45
+          ]
+        },
+        {
+          "castle_id": 34,
+          "faction_id": 3,
+          "generals": [
+            38,
+            42
+          ]
+        },
+        {
+          "castle_id": 21,
+          "faction_id": 1,
+          "generals": [
+            1,
+            2,
+            3,
+            5,
+            9
+          ]
+        },
+        {
+          "castle_id": 22,
+          "faction_id": 6,
+          "generals": [
+            182,
+            55,
+            196,
+            181
+          ]
+        },
+        {
+          "castle_id": 23,
+          "faction_id": 6,
+          "generals": [
+            164,
+            10
+          ]
+        },
+        {
+          "castle_id": 14,
+          "faction_id": 7,
+          "generals": [
+            124,
+            13,
+            29,
+            208
+          ]
+        }
+      ]
+    },
+    {
+      "id": "era_220_three_kingdoms",
+      "name": "220年・三國鼎立",
+      "start_year": 220,
+      "start_month": 5,
+      "start_day": 1,
+      "player_faction_id": 1,
+      "include_all_valid_castles": true,
+      "era_map": "res://assets/sgby/menus/bigmap04.png",
+      "desc": "公元220年，天下三分終局已定！曹魏雄踞中原北國，蜀漢跨有巴蜀漢中，東吳固守長江天塹，誰能終結亂世一統天下？",
+      "playable_factions": [
+        1,
+        2,
+        3
+      ],
+      "castle_setups": [
+        {
+          "castle_id": 38,
+          "faction_id": 1,
+          "generals": [
+            1,
+            9,
+            96,
+            15
+          ]
+        },
+        {
+          "castle_id": 35,
+          "faction_id": 1,
+          "generals": [
+            5,
+            11,
+            13
+          ]
+        },
+        {
+          "castle_id": 39,
+          "faction_id": 1,
+          "generals": [
+            2,
+            3,
+            6
+          ]
+        },
+        {
+          "castle_id": 37,
+          "faction_id": 1,
+          "generals": [
+            10,
+            12,
+            122
+          ]
+        },
+        {
+          "castle_id": 40,
+          "faction_id": 1,
+          "generals": [
+            181
+          ]
+        },
+        {
+          "castle_id": 11,
+          "faction_id": 2,
+          "generals": [
+            17,
+            27,
+            22,
+            146
+          ]
+        },
+        {
+          "castle_id": 17,
+          "faction_id": 2,
+          "generals": [
+            20,
+            28,
+            18,
+            25
+          ]
+        },
+        {
+          "castle_id": 12,
+          "faction_id": 2,
+          "generals": [
+            21,
+            30,
+            26
+          ]
+        },
+        {
+          "castle_id": 7,
+          "faction_id": 2,
+          "generals": [
+            47,
+            192
+          ]
+        },
+        {
+          "castle_id": 22,
+          "faction_id": 2,
+          "generals": [
+            55,
+            29
+          ]
+        },
+        {
+          "castle_id": 29,
+          "faction_id": 2,
+          "generals": [
+            16,
+            23
+          ]
+        },
+        {
+          "castle_id": 15,
+          "faction_id": 2,
+          "generals": [
+            24
+          ]
+        },
+        {
+          "castle_id": 30,
+          "faction_id": 3,
+          "generals": [
+            31,
+            43,
+            35,
+            39
+          ]
+        },
+        {
+          "castle_id": 34,
+          "faction_id": 3,
+          "generals": [
+            34,
+            42,
+            38
+          ]
+        },
+        {
+          "castle_id": 24,
+          "faction_id": 3,
+          "generals": [
+            40,
+            45,
+            33
+          ]
+        },
+        {
+          "castle_id": 31,
+          "faction_id": 3,
+          "generals": [
+            41
+          ]
+        },
+        {
+          "castle_id": 26,
+          "faction_id": 3,
+          "generals": [
+            196
+          ]
+        }
+      ]
     }
   ]
 }

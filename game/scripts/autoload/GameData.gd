@@ -41,6 +41,7 @@ const FACTION_PALETTE_CN := {
 	5: Color(0.54, 0.24, 0.62),  # 呂布・絳紫
 	6: Color(0.17, 0.56, 0.52),  # 劉表・竹青
 	7: Color(0.80, 0.44, 0.18),  # 馬騰・琥珀橙
+	8: Color(0.36, 0.14, 0.18),  # 董卓・玄絳紫黑
 }
 
 const SKILL_KEY_TO_MAGIC_ID := {
