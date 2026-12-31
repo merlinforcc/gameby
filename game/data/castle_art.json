@@ -1,0 +1,39 @@
+{
+  "_doc": "城池手绘原画几何数据。rel 坐标单位为原画像素、相对外墙菱形中心；Godot 与 tools/build_nav_grid.py 共用。castle.position = 地图坐标 + (0, center_offset_y) = 外墙菱形中心。",
+  "center_offset_y": 60,
+  "half_w_src": 491.5,
+  "half_h_src": 310.0,
+  "wall_band": [0.86, 1.04],
+  "gates_rel": {
+    "NW": [-222, -160],
+    "NE": [222, -160],
+    "SW": [-250, 143],
+    "SE": [250, 143]
+  },
+  "tiers": {
+    "1": {
+      "texture": "res://assets/hd/castles/castle_tier1.png",
+      "center_crop": [497.5, 439],
+      "display_width": 860,
+      "palace_rel": [29, -204, 179, -89]
+    },
+    "2": {
+      "texture": "res://assets/hd/castles/castle_tier2.png",
+      "center_crop": [497.5, 439],
+      "display_width": 940,
+      "palace_rel": [-52, -210, 218, -30]
+    },
+    "3": {
+      "texture": "res://assets/hd/castles/castle_tier3.png",
+      "center_crop": [498, 443],
+      "display_width": 1020,
+      "palace_rel": [-87, -265, 298, -30]
+    },
+    "4": {
+      "texture": "res://assets/hd/castles/castle_tier4.png",
+      "center_crop": [498, 464],
+      "display_width": 1100,
+      "palace_rel": [-126, -264, 294, -40]
+    }
+  }
+}

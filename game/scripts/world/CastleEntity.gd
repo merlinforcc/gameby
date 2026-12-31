@@ -9,6 +9,7 @@ signal castle_captured(castle: CastleEntity, old_faction: int, new_faction: int)
 signal spawn_army_requested(castle: CastleEntity, general_record: Dictionary, is_squad: bool)
 
 const RING_SHADER := preload("res://assets/shaders/selection_ring.gdshader")
+const GROUND_SHADER := preload("res://assets/shaders/castle_ground.gdshader")
 
 var castle_id: int = 0
 var castle_name: String = ""
@@ -58,11 +59,16 @@ var _hit_flash: float = 0.0
 var _next_squad_uid: int = 10000
 
 var _ring_rect: ColorRect = null
+var _ground_rect: ColorRect = null
 var _fortress_sprite: Sprite2D = null
 
-const CASTLE_CENTER_Y_OFF := 55.0
-const INTERACT_RADIUS := 82.0
-const ARROW_RANGE := 240.0
+var art_scale: float = 0.875
+var display_width: float = 860.0
+var palace_local_pos: Vector2 = Vector2(90.0, -125.0)
+var palace_local_size: Vector2 = Vector2(150.0, 110.0)
+
+const INTERACT_RADIUS := 108.0
+const ARROW_RANGE := 420.0
 const ARROW_INTERVAL := 1.4
 
 
@@ -93,7 +99,21 @@ func setup_from_data(c_data: Dictionary, owner_faction: int, general_ids: Array)
 	commerce = float(c_data.get("commerce", 50))
 	order_val = float(c_data.get("order", 55))
 
-	position = GameData.castle_coords_to_world(int(c_data["map_x"]), int(c_data["map_y"]))
+	var cy_off := float(GameData.castle_art.get("center_offset_y", 60.0))
+	position = GameData.castle_coords_to_world(int(c_data["map_x"]), int(c_data["map_y"])) + Vector2(0.0, cy_off)
+
+	var t_cfg := GameData.get_castle_tier_cfg(scale_level)
+	var hw_src := float(GameData.castle_art.get("half_w_src", 491.5))
+	display_width = float(t_cfg.get("display_width", 860.0))
+	art_scale = display_width / maxf(1.0, hw_src * 2.0)
+	var prel: Array = t_cfg.get("palace_rel", [29, -204, 179, -89])
+	if prel.size() >= 4:
+		var px0 := float(prel[0]) * art_scale
+		var py0 := float(prel[1]) * art_scale
+		var px1 := float(prel[2]) * art_scale
+		var py1 := float(prel[3]) * art_scale
+		palace_local_pos = Vector2((px0 + px1) * 0.5, (py0 + py1) * 0.5)
+		palace_local_size = Vector2(absf(px1 - px0), absf(py1 - py0))
 
 	garrison_generals.clear()
 	prisoners.clear()
@@ -134,18 +154,27 @@ func _create_runtime_general(base: Dictionary) -> Dictionary:
 
 func _ready() -> void:
 	z_index = 22
-	# 100% 闭合汉代高清城郭底图（放在全局 z_index = 8，位于部队与城门之下）
+	# 1. 柔和夯土空地底垫（全局 z_index = 6，平滑遮盖旧地图残影并与周边草地自然融合）
+	_ground_rect = ColorRect.new()
+	_ground_rect.z_as_relative = false
+	_ground_rect.z_index = 6
+	_ground_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var gmat := ShaderMaterial.new()
+	gmat.shader = GROUND_SHADER
+	gmat.set_shader_parameter("seed", float(castle_id) * 1.37)
+	_ground_rect.material = gmat
+	add_child(_ground_rect)
+
+	# 2. 手绘国风高清闭合城池原画（全局 z_index = 8，位于部队与城门特效之下）
 	_fortress_sprite = Sprite2D.new()
-	_fortress_sprite.position = Vector2(0.0, CASTLE_CENTER_Y_OFF)
+	_fortress_sprite.centered = false
+	_fortress_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_fortress_sprite.z_as_relative = false
 	_fortress_sprite.z_index = 8
 	add_child(_fortress_sprite)
-	_refresh_fortress_sprite()
 
-	# 精致旋转淡金水墨光晕选中圈（围绕城心主殿）
+	# 3. 精致旋转淡金水墨光晕选中圈（环绕城心主殿）
 	_ring_rect = ColorRect.new()
-	_ring_rect.size = Vector2(168, 124)
-	_ring_rect.position = Vector2(-84, -36)
 	_ring_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mat := ShaderMaterial.new()
 	mat.shader = RING_SHADER
@@ -154,6 +183,8 @@ func _ready() -> void:
 	_ring_rect.visible = _is_selected
 	add_child(_ring_rect)
 
+	_refresh_fortress_sprite()
+
 	GameState.day_passed.connect(_on_day_passed)
 	GameState.month_passed.connect(_on_month_passed)
 
@@ -161,10 +192,27 @@ func _ready() -> void:
 func _refresh_fortress_sprite() -> void:
 	if _fortress_sprite == null:
 		return
-	var sc := clampi(scale_level, 1, 4)
-	var path := "res://assets/hd/sprites/hd_castle_s%d.png" % sc
-	if ResourceLoader.exists(path):
-		_fortress_sprite.texture = load(path)
+	var tex := GameData.get_castle_texture(scale_level)
+	var t_cfg := GameData.get_castle_tier_cfg(scale_level)
+	var cc: Array = t_cfg.get("center_crop", [497.5, 439.0])
+	var cx := float(cc[0]) if cc.size() >= 2 else 497.5
+	var cy := float(cc[1]) if cc.size() >= 2 else 439.0
+	if tex != null:
+		_fortress_sprite.texture = tex
+		_fortress_sprite.scale = Vector2(art_scale, art_scale)
+		_fortress_sprite.position = Vector2(-cx * art_scale, -cy * art_scale)
+	if _ground_rect != null:
+		var gw := display_width * 1.06
+		var gh := display_width * 0.78
+		_ground_rect.size = Vector2(gw, gh)
+		_ground_rect.position = Vector2(-gw * 0.5, -gh * 0.5 + 8.0)
+		if _ground_rect.material is ShaderMaterial:
+			(_ground_rect.material as ShaderMaterial).set_shader_parameter("seed", float(castle_id) * 1.37)
+	if _ring_rect != null:
+		var rw := maxf(170.0, palace_local_size.x + 56.0)
+		var rh := maxf(122.0, palace_local_size.y + 42.0)
+		_ring_rect.size = Vector2(rw, rh)
+		_ring_rect.position = palace_local_pos - Vector2(rw * 0.5, rh * 0.5)
 
 
 func register_gate(gate: GateEntity) -> void:
@@ -227,7 +275,7 @@ func _process(delta: float) -> void:
 
 func _find_nearest_enemy_army() -> Node2D:
 	var best: Node2D = null
-	var best_d := ARROW_RANGE
+	var best_d := maxf(ARROW_RANGE, display_width * 0.56)
 	for u in GameState.armies:
 		if not is_instance_valid(u) or u.is_dead:
 			continue
@@ -245,7 +293,7 @@ func _fire_castle_arrow(target: Node2D) -> void:
 	AudioManager.play_sfx("arrow_fly", 220, -10.0)
 	var fx := SkillEffect.new()
 	get_parent().add_child(fx)
-	fx.setup_projectile(position + Vector2(0, -28), target, dmg, Color(1.0, 0.90, 0.50), "arrow")
+	fx.setup_projectile(position + palace_local_pos + Vector2(0, -32), target, dmg, Color(1.0, 0.90, 0.50), "arrow")
 
 
 func _on_day_passed(_y: int, _m: int, _d: int) -> void:
@@ -605,7 +653,9 @@ func set_selected(sel: bool) -> void:
 
 
 func contains_world_point(world_pos: Vector2) -> bool:
-	return (position + Vector2(0.0, 26.0)).distance_to(world_pos) <= INTERACT_RADIUS
+	if (position + palace_local_pos).distance_to(world_pos) <= maxf(INTERACT_RADIUS, palace_local_size.x * 0.55):
+		return true
+	return position.distance_to(world_pos) <= 78.0
 
 
 func serialize() -> Dictionary:
@@ -643,49 +693,51 @@ func deserialize(d: Dictionary) -> void:
 
 func _draw() -> void:
 	var fcol := GameData.get_faction_color(faction_id)
+	var p := palace_local_pos
 	if _hit_flash > 0.05:
-		draw_circle(Vector2.ZERO, 42.0, Color(0.95, 0.32, 0.12, _hit_flash * 0.32))
+		draw_circle(p, 56.0, Color(0.95, 0.32, 0.12, _hit_flash * 0.32))
 
-	# 城头飘扬古风锦旗（带鎏金枪尖与流苏）
-	var px := 12.0
-	var ptop := -72.0
+	# 主殿顶飘扬古风锦旗（带鎏金枪尖与流苏）
+	var px := p.x + 14.0
+	var pbot := p.y - 16.0
+	var ptop := p.y - 76.0
 	var wv := sin(_flag_wave) * 3.0
-	draw_line(Vector2(px, -16), Vector2(px, ptop), Color(0.24, 0.15, 0.08), 2.5)
-	draw_circle(Vector2(px, ptop - 2), 2.5, Color(0.95, 0.80, 0.35))
+	draw_line(Vector2(px, pbot), Vector2(px, ptop), Color(0.24, 0.15, 0.08), 2.6)
+	draw_circle(Vector2(px, ptop - 2), 2.8, Color(0.95, 0.80, 0.35))
 	var fpts := PackedVector2Array([
 		Vector2(px + 1, ptop),
-		Vector2(px + 30, ptop + 4 + wv),
-		Vector2(px + 25, ptop + 14 + wv * 0.6),
-		Vector2(px + 1, ptop + 17),
+		Vector2(px + 34, ptop + 4 + wv),
+		Vector2(px + 28, ptop + 15 + wv * 0.6),
+		Vector2(px + 1, ptop + 19),
 	])
 	draw_colored_polygon(fpts, fcol)
-	draw_polyline(fpts, Color(0.94, 0.82, 0.44, 0.9), 1.2)
+	draw_polyline(fpts, Color(0.94, 0.82, 0.44, 0.92), 1.3)
 
 	# 细琢青铜边框城防进度条（仅在受损或被选中时显示，保持地图清爽如画！）
 	if _is_selected or castle_hp < max_castle_hp:
-		var bw := 74.0
-		var by := -86.0
-		draw_rect(Rect2(-bw * 0.5 - 2, by - 2, bw + 4, 10), Color(0.12, 0.09, 0.06, 0.90))
-		draw_rect(Rect2(-bw * 0.5, by, bw * clampf(castle_hp / maxf(1.0, max_castle_hp), 0.0, 1.0), 6), fcol.lightened(0.18))
-		draw_rect(Rect2(-bw * 0.5 - 2, by - 2, bw + 4, 10), Color(0.82, 0.68, 0.36, 0.92), false, 1.2)
+		var bw := 86.0
+		var by := p.y - 92.0
+		draw_rect(Rect2(p.x - bw * 0.5 - 2, by - 2, bw + 4, 10), Color(0.12, 0.09, 0.06, 0.90))
+		draw_rect(Rect2(p.x - bw * 0.5, by, bw * clampf(castle_hp / maxf(1.0, max_castle_hp), 0.0, 1.0), 6), fcol.lightened(0.18))
+		draw_rect(Rect2(p.x - bw * 0.5 - 2, by - 2, bw + 4, 10), Color(0.82, 0.68, 0.36, 0.92), false, 1.2)
 
-	# 精致雕木古卷轴城名匾额（含势力印章徽记 + 城名 + 将领数）
+	# 精致雕木古卷轴城名匾额（置于主殿台阶下方，让出左侧与下方大片校场空地给军队列阵！）
 	var font: Font = GameData.ui_font if GameData.ui_font != null else ThemeDB.fallback_font
 	var title := "%s  %d將" % [castle_name, garrison_generals.size()]
-	var tsz := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
-	var pad_l := 22.0
-	var pad_r := 10.0
+	var tsz := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 14)
+	var pad_l := 24.0
+	var pad_r := 11.0
 	var rw := tsz.x + pad_l + pad_r
-	var rh := 22.0
-	var rx := -rw * 0.5
-	var ry := 64.0
+	var rh := 24.0
+	var rx := p.x - rw * 0.5
+	var ry := p.y + maxf(46.0, palace_local_size.y * 0.46)
 	# 投影 + 卷轴木轴头 + 宣纸暗木底
 	draw_rect(Rect2(rx + 2, ry + 2, rw, rh), Color(0.04, 0.03, 0.02, 0.55))
 	draw_rect(Rect2(rx - 4, ry - 2, 4, rh + 4), Color(0.76, 0.60, 0.30))
 	draw_rect(Rect2(rx + rw, ry - 2, 4, rh + 4), Color(0.76, 0.60, 0.30))
-	draw_rect(Rect2(rx, ry, rw, rh), Color(0.14, 0.11, 0.08, 0.92))
-	draw_rect(Rect2(rx, ry, rw, rh), Color(0.80, 0.66, 0.36, 0.95), false, 1.4)
+	draw_rect(Rect2(rx, ry, rw, rh), Color(0.14, 0.11, 0.08, 0.93))
+	draw_rect(Rect2(rx, ry, rw, rh), Color(0.82, 0.68, 0.36, 0.95), false, 1.4)
 	# 左侧势力朱砂印章小方
-	draw_rect(Rect2(rx + 4, ry + 4, 13, 14), fcol)
-	draw_rect(Rect2(rx + 4, ry + 4, 13, 14), Color(0.95, 0.85, 0.55, 0.8), false, 1.0)
-	draw_string(font, Vector2(rx + pad_l, ry + 15.5), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.98, 0.94, 0.82))
+	draw_rect(Rect2(rx + 5, ry + 4.5, 14, 15), fcol)
+	draw_rect(Rect2(rx + 5, ry + 4.5, 14, 15), Color(0.95, 0.85, 0.55, 0.85), false, 1.0)
+	draw_string(font, Vector2(rx + pad_l, ry + 16.5), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.98, 0.94, 0.82))

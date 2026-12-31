@@ -27,7 +27,7 @@ var placing_patrol_target: bool = false
 var repair_mode: bool = false
 
 const CAM_PAN_SPEED := 760.0
-const MIN_ZOOM := 0.55
+const MIN_ZOOM := 0.42
 const MAX_ZOOM := 1.60
 const RIGHT_PANEL_WIDTH := 316.0
 const TOP_BAR_HEIGHT := 46.0
@@ -110,9 +110,9 @@ func load_scenario(scenario_id: String, chosen_player_fid: int = -1) -> void:
 			gates_list.append(gate)
 
 	if first_player_castle != null:
-		camera.position = first_player_castle.position + Vector2(0, 20)
-		camera.zoom = Vector2(1.05, 1.05)
-		GameState.rally_point = first_player_castle.position + Vector2(0, 170)
+		camera.position = first_player_castle.position
+		camera.zoom = Vector2(0.86, 0.86)
+		GameState.rally_point = first_player_castle.position + Vector2(-190, 275)
 		var auto_out := 0
 		for g in first_player_castle.garrison_generals.duplicate():
 			if int(g["id"]) != first_player_castle.mayor_general_id and auto_out < 2:
@@ -168,17 +168,31 @@ func load_from_save() -> void:
 func _on_castle_spawn_army(castle: CastleEntity, general_record: Dictionary, _is_squad: bool) -> void:
 	var unit: ArmyUnit = ARMY_SCENE.instantiate()
 	entities_root.add_child(unit)
-	# 在城池南城门外空地整齐列阵，绝不卡墙
-	var slot_angles := [1.85, 1.29, 2.18, 0.96, 1.57, 2.45, 0.69]
-	var ang: float = slot_angles[_spawn_slot_counter % slot_angles.size()]
-	var ring: float = 158.0 + float((_spawn_slot_counter / slot_angles.size()) % 2) * 38.0
+	# 在城内开阔石板大校场（左侧及南侧宽阔空地）按军阵整齐列队，绝不拥挤卡墙！
+	var s := castle.art_scale
+	var parade_slots: Array[Vector2] = [
+		Vector2(-150, 24), Vector2(-78, 66), Vector2(-6, 108), Vector2(66, 146),
+		Vector2(-222, -16), Vector2(-150, 96), Vector2(-78, 138), Vector2(-6, 178),
+		Vector2(-222, 54), Vector2(-150, -48), Vector2(138, 106), Vector2(204, 62),
+		Vector2(-78, -8), Vector2(66, 76), Vector2(-286, 18), Vector2(138, 32),
+	]
+	var chosen_p := castle.position + Vector2(-78.0 * s, 66.0 * s)
+	for tries in range(parade_slots.size()):
+		var idx := (_spawn_slot_counter + tries) % parade_slots.size()
+		var cand := castle.position + parade_slots[idx] * s
+		var cc := NavSystem.world_to_cell(cand)
+		if NavSystem.get_cell_type(cc.x, cc.y) == NavSystem.CELL_WALL:
+			continue
+		var occupied := false
+		for u in GameState.armies:
+			if is_instance_valid(u) and not u.is_dead and u.position.distance_to(cand) < 42.0:
+				occupied = true
+				break
+		if not occupied:
+			chosen_p = cand
+			break
 	_spawn_slot_counter += 1
-	var spawn_p := castle.position + Vector2(cos(ang), sin(ang)) * ring
-	# 若刚好落到墙体，回退至可通行格
-	var sc := NavSystem.world_to_cell(spawn_p)
-	if NavSystem.get_cell_type(sc.x, sc.y) == NavSystem.CELL_WALL:
-		spawn_p = castle.position + Vector2(0, 155)
-	unit.position = spawn_p
+	unit.position = chosen_p
 	unit.setup(castle.faction_id, general_record, castle)
 	unit.unit_destroyed.connect(_on_army_removed)
 	unit.unit_entered_castle.connect(_on_army_entered_castle)

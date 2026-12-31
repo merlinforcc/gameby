@@ -158,7 +158,7 @@ func _apply_current_appearance() -> void:
 		sprite.texture = tex
 		sprite.hframes = 4
 		sprite.vframes = 8
-		sprite.scale = Vector2(0.58, 0.58) if on_water else Vector2(0.54, 0.54)
+		sprite.scale = Vector2(0.58, 0.58) if on_water else Vector2(0.50, 0.50)
 		sprite.position = Vector2(0, -22)
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var mat := ShaderMaterial.new()
@@ -350,8 +350,8 @@ func _apply_soft_separation(dt: float) -> void:
 		if other == self or not is_instance_valid(other) or other.is_dead: continue
 		var diff: Vector2 = position - other.position
 		var d := diff.length()
-		if d > 0.1 and d < 30.0:
-			var push := (diff / d) * (30.0 - d) * minf(1.0, dt * 3.8)
+		if d > 0.1 and d < 44.0:
+			var push := (diff / d) * (44.0 - d) * minf(1.0, dt * 3.8)
 			var cand := position + push
 			if NavSystem.get_cell_type(NavSystem.world_to_cell(cand).x, NavSystem.world_to_cell(cand).y) != NavSystem.CELL_WALL:
 				position = cand

@@ -15,11 +15,13 @@ var balance_tables: Dictionary = {}
 var map_meta: Dictionary = {}
 var units_index: Dictionary = {}
 var skills_index: Dictionary = {}
+var castle_art: Dictionary = {}
 var ui_font: Font = null
 
 var _head_cache: Dictionary = {}
 var _unit_tex_cache: Dictionary = {}
 var _hd_unit_cache: Dictionary = {}
+var _castle_tex_cache: Dictionary = {}
 var _icon_cache: Dictionary = {}
 
 # 地图世界像素尺寸：与 nav_grid.zlib (336x536 * 20) 和 map_chunks 完全对齐
@@ -71,6 +73,9 @@ func _load_json(path: String) -> Variant:
 
 
 func load_all() -> void:
+	var ca: Variant = _load_json("res://data/castle_art.json")
+	if ca is Dictionary: castle_art = ca
+
 	var cfg: Variant = _load_json("res://data/config.json")
 	if cfg is Dictionary: config = cfg
 
@@ -168,6 +173,25 @@ func get_head_texture(portrait_id: int) -> Texture2D:
 			path = "res://assets/sgby/heads/head_001.png"
 		tex = load(path) if ResourceLoader.exists(path) else null
 	_head_cache[portrait_id] = tex
+	return tex
+
+
+func get_castle_tier_cfg(scale_level: int) -> Dictionary:
+	var tiers: Dictionary = castle_art.get("tiers", {})
+	var key := str(clampi(scale_level, 1, 4))
+	if tiers.has(key):
+		return tiers[key]
+	return {}
+
+
+func get_castle_texture(scale_level: int) -> Texture2D:
+	var tier := clampi(scale_level, 1, 4)
+	if _castle_tex_cache.has(tier):
+		return _castle_tex_cache[tier]
+	var cfg := get_castle_tier_cfg(tier)
+	var path := str(cfg.get("texture", "res://assets/hd/castles/castle_tier%d.png" % tier))
+	var tex: Texture2D = load(path) if ResourceLoader.exists(path) else null
+	_castle_tex_cache[tier] = tex
 	return tex
 
 
