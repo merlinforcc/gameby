@@ -1,0 +1,89 @@
+extends Node
+## 原版《三国霸业》音频管理器：加载 j:\sgby\Wav 提取的 27 个原版 WAV 音效与 BGM
+
+var music_enabled: bool = true
+var sfx_enabled: bool = true
+
+var _bgm_player: AudioStreamPlayer
+var _sfx_players: Array[AudioStreamPlayer] = []
+var _sfx_idx: int = 0
+var _streams: Dictionary = {}
+var _last_play_ms: Dictionary = {}
+var _current_bgm_key: String = ""
+
+const SFX_POOL_SIZE := 10
+
+
+func _ready() -> void:
+	_bgm_player = AudioStreamPlayer.new()
+	_bgm_player.volume_db = -8.0
+	_bgm_player.finished.connect(_on_bgm_finished)
+	add_child(_bgm_player)
+
+	for _i in range(SFX_POOL_SIZE):
+		var p := AudioStreamPlayer.new()
+		p.volume_db = -4.0
+		add_child(p)
+		_sfx_players.append(p)
+
+	_load_index()
+
+
+func _load_index() -> void:
+	var idx_path := "res://assets/sgby/audio/audio_index.json"
+	if not FileAccess.file_exists(idx_path):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(idx_path))
+	if parsed is Dictionary:
+		for key in parsed.keys():
+			var res_path := str(parsed[key])
+			if ResourceLoader.exists(res_path):
+				_streams[key] = load(res_path)
+
+
+func play_bgm(key: String) -> void:
+	_current_bgm_key = key
+	if not music_enabled:
+		_bgm_player.stop()
+		return
+	if not _streams.has(key):
+		return
+	var st: AudioStream = _streams[key]
+	if _bgm_player.stream == st and _bgm_player.playing:
+		return
+	_bgm_player.stream = st
+	_bgm_player.play()
+
+
+func _on_bgm_finished() -> void:
+	if music_enabled and _current_bgm_key != "" and _streams.has(_current_bgm_key):
+		_bgm_player.play()
+
+
+func set_music_enabled(enabled: bool) -> void:
+	music_enabled = enabled
+	if music_enabled:
+		if _current_bgm_key != "":
+			play_bgm(_current_bgm_key)
+	else:
+		_bgm_player.stop()
+
+
+func set_sfx_enabled(enabled: bool) -> void:
+	sfx_enabled = enabled
+
+
+func play_sfx(key: String, cooldown_ms: int = 90, vol_db: float = -4.0) -> void:
+	if not sfx_enabled or not _streams.has(key):
+		return
+	var now := Time.get_ticks_msec()
+	var prev: int = int(_last_play_ms.get(key, 0))
+	if now - prev < cooldown_ms:
+		return
+	_last_play_ms[key] = now
+
+	var p := _sfx_players[_sfx_idx]
+	_sfx_idx = (_sfx_idx + 1) % _sfx_players.size()
+	p.stream = _streams[key]
+	p.volume_db = vol_db
+	p.play()

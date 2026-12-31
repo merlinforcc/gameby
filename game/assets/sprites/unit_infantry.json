@@ -1,0 +1,22 @@
+{
+  "name": "unit_infantry",
+  "frame_width": 64,
+  "frame_height": 64,
+  "cols": 4,
+  "rows": 8,
+  "directions": [
+    "S",
+    "SW",
+    "W",
+    "NW",
+    "N",
+    "NE",
+    "E",
+    "SE"
+  ],
+  "anchor": [
+    0.5,
+    0.78
+  ],
+  "source": "blender_prerender"
+}

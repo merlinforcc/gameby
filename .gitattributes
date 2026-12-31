@@ -1,0 +1,19 @@
+* text=auto
+
+# Keep source code & Godot text resources consistent across Windows/macOS/Linux
+*.gd text eol=lf
+*.tscn text eol=lf
+*.tres text eol=lf
+*.gdshader text eol=lf
+*.import text eol=lf
+*.godot text eol=lf
+*.json text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.bat text eol=crlf
+
+# Binary assets
+*.png binary
+*.wav binary
+*.ogg binary
+*.blend binary

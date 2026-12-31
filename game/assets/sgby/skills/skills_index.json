@@ -1,0 +1,90 @@
+{
+  "fire": {
+    "frames": 12,
+    "cols": 4,
+    "rows": 3,
+    "w": 175,
+    "h": 126,
+    "path": "res://assets/sgby/skills/skill_fire.png"
+  },
+  "fire_big": {
+    "frames": 12,
+    "cols": 4,
+    "rows": 3,
+    "w": 175,
+    "h": 126,
+    "path": "res://assets/sgby/skills/skill_fire_big.png"
+  },
+  "fire_dragon": {
+    "frames": 12,
+    "cols": 4,
+    "rows": 3,
+    "w": 175,
+    "h": 126,
+    "path": "res://assets/sgby/skills/skill_fire_dragon.png"
+  },
+  "rock": {
+    "frames": 12,
+    "cols": 4,
+    "rows": 3,
+    "w": 175,
+    "h": 126,
+    "path": "res://assets/sgby/skills/skill_rock.png"
+  },
+  "thunder": {
+    "frames": 12,
+    "cols": 4,
+    "rows": 3,
+    "w": 175,
+    "h": 126,
+    "path": "res://assets/sgby/skills/skill_thunder.png"
+  },
+  "buff": {
+    "frames": 12,
+    "cols": 4,
+    "rows": 3,
+    "w": 175,
+    "h": 126,
+    "path": "res://assets/sgby/skills/skill_buff.png"
+  },
+  "debuff": {
+    "frames": 12,
+    "cols": 4,
+    "rows": 3,
+    "w": 175,
+    "h": 126,
+    "path": "res://assets/sgby/skills/skill_debuff.png"
+  },
+  "ultimate": {
+    "frames": 12,
+    "cols": 4,
+    "rows": 3,
+    "w": 175,
+    "h": 126,
+    "path": "res://assets/sgby/skills/skill_ultimate.png"
+  },
+  "slash": {
+    "frames": 12,
+    "cols": 4,
+    "rows": 3,
+    "w": 100,
+    "h": 74,
+    "path": "res://assets/sgby/skills/skill_slash.png"
+  },
+  "spear_wave": {
+    "frames": 12,
+    "cols": 4,
+    "rows": 3,
+    "w": 100,
+    "h": 74,
+    "path": "res://assets/sgby/skills/skill_spear_wave.png"
+  },
+  "arrow_rain": {
+    "frames": 12,
+    "cols": 4,
+    "rows": 3,
+    "w": 100,
+    "h": 74,
+    "path": "res://assets/sgby/skills/skill_arrow_rain.png"
+  }
+}

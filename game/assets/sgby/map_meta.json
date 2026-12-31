@@ -1,0 +1,11 @@
+{
+  "map_cols": 336,
+  "map_rows": 1072,
+  "step_x": 20,
+  "step_y": 10,
+  "world_width": 6720,
+  "world_height": 10720,
+  "chunk_size": 512,
+  "chunks_x": 14,
+  "chunks_y": 21
+}

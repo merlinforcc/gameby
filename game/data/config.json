@@ -1,0 +1,132 @@
+{
+  "castle_scales": [
+    {
+      "scale": 0,
+      "label": "山寨",
+      "castle_hp": 200,
+      "gate_hp": 100,
+      "dev_max": 100,
+      "commerce_max": 100,
+      "order_max": 100,
+      "pop_max": 1000,
+      "pop_min": 500,
+      "reserve_max": 500
+    },
+    {
+      "scale": 1,
+      "label": "小城",
+      "castle_hp": 800,
+      "gate_hp": 120,
+      "dev_max": 100,
+      "commerce_max": 100,
+      "order_max": 100,
+      "pop_max": 1600,
+      "pop_min": 800,
+      "reserve_max": 400
+    },
+    {
+      "scale": 2,
+      "label": "中城",
+      "castle_hp": 1000,
+      "gate_hp": 160,
+      "dev_max": 120,
+      "commerce_max": 120,
+      "order_max": 100,
+      "pop_max": 2000,
+      "pop_min": 1000,
+      "reserve_max": 500
+    },
+    {
+      "scale": 3,
+      "label": "大城",
+      "castle_hp": 1200,
+      "gate_hp": 200,
+      "dev_max": 140,
+      "commerce_max": 140,
+      "order_max": 100,
+      "pop_max": 2400,
+      "pop_min": 1200,
+      "reserve_max": 600
+    },
+    {
+      "scale": 4,
+      "label": "巨城",
+      "castle_hp": 1500,
+      "gate_hp": 250,
+      "dev_max": 160,
+      "commerce_max": 160,
+      "order_max": 100,
+      "pop_max": 2800,
+      "pop_min": 1400,
+      "reserve_max": 700
+    }
+  ],
+  "politic_ref": {
+    "dev_divisor": 2000,
+    "commerce_divisor": 2000,
+    "order_divisor": 2000,
+    "recruit_divisor": 30
+  },
+  "general_level_exp": [
+    0,
+    50,
+    110,
+    180,
+    260,
+    350,
+    450,
+    560,
+    680,
+    810,
+    950,
+    1100,
+    1300,
+    1550,
+    1850,
+    2200,
+    3000
+  ],
+  "alarm_radius": [
+    10,
+    8,
+    6,
+    6
+  ],
+  "pursue_radius": [
+    63,
+    15,
+    10,
+    5
+  ],
+  "repair": {
+    "freq_days": 2,
+    "gold_cost": 5,
+    "hp_gain": 10,
+    "min_hp_rate_for_arrows": 15
+  },
+  "population_growth": {
+    "x_data": 8.0,
+    "y_data": 550.0,
+    "z_data": 3.0
+  },
+  "policy_cost": {
+    "dev_gold": 10,
+    "commerce_gold": 10,
+    "recruit_order_drop_per_soldiers": 120
+  },
+  "mayor_bonus": {
+    "gold_div": 110.0,
+    "food_div": 400.0
+  },
+  "food_price": 0.1,
+  "ai_check_days": [
+    25,
+    15,
+    8
+  ],
+  "difficulty_weight": [
+    50,
+    100,
+    150
+  ]
+}

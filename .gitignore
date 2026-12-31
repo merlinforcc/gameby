@@ -1,0 +1,28 @@
+# Godot 4+ local cache & build artifacts (never commit)
+game/.godot/
+game/.mono/
+game/builds/
+game/exports/
+*.translation
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Blender backup & temp files
+*.blend1
+*.blend2
+_tmp_blender/
+
+# OS & Editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.tmp
+*.log
