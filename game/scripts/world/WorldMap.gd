@@ -25,6 +25,8 @@ var _spawn_slot_counter: int = 0
 
 var placing_patrol_target: bool = false
 var repair_mode: bool = false
+var _shake_intensity: float = 0.0
+var _shake_timer: float = 0.0
 
 const CAM_PAN_SPEED := 760.0
 const MIN_ZOOM := 0.42
@@ -35,6 +37,7 @@ const TOP_BAR_HEIGHT := 46.0
 
 func _ready() -> void:
 	_update_camera_offset()
+	GameState.camera_shake_requested.connect(_on_camera_shake)
 	AudioManager.play_bgm("bgm_main")
 	if GameState.pending_load_save and GameState.has_save_file():
 		GameState.pending_load_save = false
@@ -43,9 +46,18 @@ func _ready() -> void:
 		load_scenario(GameState.current_scenario_id, GameState.player_faction_id)
 
 
+func _on_camera_shake(intensity: float, duration: float) -> void:
+	_shake_intensity = maxf(_shake_intensity, intensity)
+	_shake_timer = maxf(_shake_timer, duration)
+
+
 func _update_camera_offset() -> void:
-	# 让相机焦点居中在左侧开阔主地图视口
-	camera.offset = Vector2(RIGHT_PANEL_WIDTH * 0.5, -TOP_BAR_HEIGHT * 0.5)
+	# 让相机焦点居中在左侧开阔主地图视口，并叠加屏幕震动
+	var base := Vector2(RIGHT_PANEL_WIDTH * 0.5, -TOP_BAR_HEIGHT * 0.5)
+	if _shake_timer > 0.0:
+		camera.offset = base + Vector2(randf_range(-_shake_intensity, _shake_intensity), randf_range(-_shake_intensity, _shake_intensity))
+	else:
+		camera.offset = base
 
 
 func load_scenario(scenario_id: String, chosen_player_fid: int = -1) -> void:
@@ -212,6 +224,10 @@ func _on_army_entered_castle(unit: ArmyUnit, _castle: CastleEntity) -> void:
 
 
 func _process(delta: float) -> void:
+	if _shake_timer > 0.0:
+		_shake_timer = maxf(0.0, _shake_timer - delta)
+		_shake_intensity = lerpf(_shake_intensity, 0.0, minf(1.0, delta * 5.0))
+		_update_camera_offset()
 	var move_dir := Vector2.ZERO
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP): move_dir.y -= 1.0
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): move_dir.y += 1.0

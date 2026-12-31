@@ -8,6 +8,9 @@ signal log_message(text: String, color: Color)
 signal selection_changed()
 signal diplomacy_changed()
 signal game_over(victory: bool, message: String)
+signal camera_shake_requested(intensity: float, duration: float)
+signal ultimate_cutin_requested(general_name: String, portrait_id: int, skill_name: String, faction_color: Color)
+signal weather_changed(weather_type: String, label: String)
 
 enum DipStatus { WAR, TRUCE, ALLY }
 
@@ -17,9 +20,10 @@ var day: int = 1
 var total_days: int = 0
 
 var player_faction_id: int = 1
-var difficulty: int = 1  # 0易 1中 2难
+var difficulty: int = 2  # 0极易 1容易 2普通 3困难 4修罗
 var current_scenario_id: String = "all_china_38"
 var pending_load_save: bool = false
+var pending_load_slot: int = 1
 
 var paused: bool = false
 var speed_mult: float = 1.0

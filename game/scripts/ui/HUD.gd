@@ -64,6 +64,13 @@ var _skill_hbox: HBoxContainer
 var _gameover_panel: PanelContainer
 var _gameover_lbl: Label
 
+# M2 怒杀技名将立绘特写横幅
+var _ult_overlay: ColorRect
+var _ult_portrait: TextureRect
+var _ult_title: Label
+var _ult_sub: Label
+var _ult_timer: float = 0.0
+
 var _refresh_accum: float = 0.0
 
 
@@ -76,15 +83,34 @@ func _ready() -> void:
 	GameState.selection_changed.connect(_on_selection_changed)
 	GameState.diplomacy_changed.connect(_refresh_diplomacy)
 	GameState.game_over.connect(_on_game_over)
+	GameState.ultimate_cutin_requested.connect(_on_ultimate_cutin)
 	_switch_tab(RightTab.CASTLE)
 	_refresh_all()
 
 
 func _process(delta: float) -> void:
+	if _ult_timer > 0.0:
+		_ult_timer = maxf(0.0, _ult_timer - delta)
+		if _ult_overlay != null:
+			_ult_overlay.modulate.a = clampf(_ult_timer * 2.5, 0.0, 1.0)
+			if _ult_timer <= 0.0:
+				_ult_overlay.visible = false
 	_refresh_accum += delta
 	if _refresh_accum >= 0.35:
 		_refresh_accum = 0.0
 		_refresh_dynamic()
+
+
+func _on_ultimate_cutin(g_name: String, pid: int, skill_name: String, fcol: Color) -> void:
+	if _ult_overlay == null:
+		return
+	_ult_portrait.texture = GameData.get_head_texture(pid)
+	_ult_title.text = "【%s】爆發  %s！" % [g_name, skill_name]
+	_ult_sub.text = "天地變色・無雙一擊"
+	_ult_title.add_theme_color_override("font_color", fcol.lightened(0.45))
+	_ult_overlay.modulate.a = 1.0
+	_ult_overlay.visible = true
+	_ult_timer = 1.85
 
 
 func _panel_style(bg: Color = Color(0.11, 0.09, 0.07, 0.94), border: Color = Color(0.76, 0.62, 0.34, 0.92), pad: int = 8) -> StyleBoxFlat:
@@ -336,6 +362,54 @@ func _build_ui() -> void:
 	var b_re := _btn("返 回 主 選 單", 15, false, true)
 	b_re.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/MainMenu.tscn"))
 	gv.add_child(b_re)
+
+	# ==================== 5. 怒杀技名将特写暗角横幅 ====================
+	_ult_overlay = ColorRect.new()
+	_ult_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ult_overlay.color = Color(0.03, 0.02, 0.02, 0.42)
+	_ult_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ult_overlay.visible = false
+	root.add_child(_ult_overlay)
+
+	var ult_bar := PanelContainer.new()
+	ult_bar.anchor_left = 0.10
+	ult_bar.anchor_right = 0.72
+	ult_bar.anchor_top = 0.36
+	ult_bar.anchor_bottom = 0.62
+	ult_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ult_bar.add_theme_stylebox_override("panel", _panel_style(Color(0.09, 0.05, 0.04, 0.94), Color(0.98, 0.80, 0.32, 1.0), 14))
+	_ult_overlay.add_child(ult_bar)
+
+	var uh := HBoxContainer.new()
+	uh.add_theme_constant_override("separation", 18)
+	uh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ult_bar.add_child(uh)
+
+	_ult_portrait = TextureRect.new()
+	_ult_portrait.custom_minimum_size = Vector2(140, 140)
+	_ult_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_ult_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_ult_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	uh.add_child(_ult_portrait)
+
+	var uv := VBoxContainer.new()
+	uv.alignment = BoxContainer.ALIGNMENT_CENTER
+	uv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	uv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	uh.add_child(uv)
+
+	_ult_title = Label.new()
+	_ult_title.add_theme_font_size_override("font_size", 32)
+	_ult_title.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
+	_ult_title.add_theme_constant_override("outline_size", 6)
+	_ult_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	uv.add_child(_ult_title)
+
+	_ult_sub = Label.new()
+	_ult_sub.add_theme_font_size_override("font_size", 16)
+	_ult_sub.add_theme_color_override("font_color", Color(0.96, 0.88, 0.62))
+	_ult_sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	uv.add_child(_ult_sub)
 
 
 func _build_castle_tab(parent: Control) -> void:
@@ -804,6 +878,35 @@ func _build_system_tab(parent: Control) -> void:
 	_sys_sfx_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_sys_sfx_btn.pressed.connect(func(): AudioManager.set_sfx_enabled(not AudioManager.sfx_enabled); _refresh_system())
 	audio_h.add_child(_sys_sfx_btn)
+
+	# 独立 BGM / SFX 音量滑条
+	var bgm_row := HBoxContainer.new()
+	var bgm_l := Label.new()
+	bgm_l.text = "音樂音量"
+	bgm_l.custom_minimum_size = Vector2(62, 0)
+	bgm_l.add_theme_color_override("font_color", Color(0.92, 0.88, 0.76))
+	bgm_row.add_child(bgm_l)
+	var bgm_s := HSlider.new()
+	bgm_s.min_value = 0.0; bgm_s.max_value = 1.0; bgm_s.step = 0.05
+	bgm_s.value = AudioManager.music_volume
+	bgm_s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bgm_s.value_changed.connect(func(v: float): AudioManager.set_music_volume(v))
+	bgm_row.add_child(bgm_s)
+	_tab_system.add_child(bgm_row)
+
+	var sfx_row := HBoxContainer.new()
+	var sfx_l := Label.new()
+	sfx_l.text = "音效音量"
+	sfx_l.custom_minimum_size = Vector2(62, 0)
+	sfx_l.add_theme_color_override("font_color", Color(0.92, 0.88, 0.76))
+	sfx_row.add_child(sfx_l)
+	var sfx_s := HSlider.new()
+	sfx_s.min_value = 0.0; sfx_s.max_value = 1.0; sfx_s.step = 0.05
+	sfx_s.value = AudioManager.sfx_volume
+	sfx_s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sfx_s.value_changed.connect(func(v: float): AudioManager.set_sfx_volume(v))
+	sfx_row.add_child(sfx_s)
+	_tab_system.add_child(sfx_row)
 
 	_sys_speed_lbl = Label.new()
 	_sys_speed_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
