@@ -1,5 +1,5 @@
 extends Node
-## 加载并索引原版《三国霸业》全量配置表与已提取的真实美术资源
+## 游戏数据中心：加载仓库内置 JSON 数据、国风高清厚涂立绘、Blender 128px NPR 高清精灵与传统中国色势力色板
 
 var config: Dictionary = {}
 var castles_by_id: Dictionary = {}
@@ -9,6 +9,8 @@ var magics_by_id: Dictionary = {}
 var magics_by_key: Dictionary = {}
 var factions_by_id: Dictionary = {}
 var scenarios: Array = []
+var help_messages: Dictionary = {}
+var balance_tables: Dictionary = {}
 
 var map_meta: Dictionary = {}
 var units_index: Dictionary = {}
@@ -17,13 +19,26 @@ var ui_font: Font = null
 
 var _head_cache: Dictionary = {}
 var _unit_tex_cache: Dictionary = {}
+var _hd_unit_cache: Dictionary = {}
 var _icon_cache: Dictionary = {}
 
-# 原版 stage01.m 精确世界像素坐标：336 * 20 = 6720, 1072 * 10 = 10720
+# 地图世界像素尺寸：与 nav_grid.zlib (336x536 * 20) 和 map_chunks 完全对齐
 const WORLD_WIDTH := 6720.0
 const WORLD_HEIGHT := 10720.0
 const TILE_STEP_X := 20.0
 const TILE_STEP_Y := 10.0
+
+# 传统中国色势力主色调（沉稳雅致，无荧光刺眼感）
+const FACTION_PALETTE_CN := {
+	0: Color(0.54, 0.53, 0.49),  # 中立・淡墨灰
+	1: Color(0.18, 0.58, 0.36),  # 劉備・松柏翠
+	2: Color(0.18, 0.39, 0.68),  # 曹操・玄青藍
+	3: Color(0.76, 0.22, 0.18),  # 孫權・朱砂紅
+	4: Color(0.82, 0.62, 0.18),  # 袁紹・鎏金黃
+	5: Color(0.54, 0.24, 0.62),  # 呂布・絳紫
+	6: Color(0.17, 0.56, 0.52),  # 劉表・竹青
+	7: Color(0.80, 0.44, 0.18),  # 馬騰・琥珀橙
+}
 
 const SKILL_KEY_TO_MAGIC_ID := {
 	"fire_1": 0, "fire_2": 1, "fire_3": 2,
@@ -35,88 +50,78 @@ const SKILL_KEY_TO_MAGIC_ID := {
 	"persuade": 18, "inspire": 19, "shout": 20, "confuse": 21, "ultimate": 22,
 }
 
-# 兵种转职升阶表（对应原版“军牌”升职路线）
 const SOLDIER_PROMOTE := {
-	0: 1, 1: 2,
-	3: 4, 4: 5,
-	6: 7, 7: 8,
-	9: 10, 10: 11,
-	12: 13, 13: 14,
-	15: 16, 16: 17,
+	0: 1, 1: 2, 3: 4, 4: 5, 6: 7, 7: 8, 9: 10, 10: 11, 12: 13, 13: 14, 15: 16, 16: 17,
 	42: 57, 43: 58, 44: 59, 45: 60, 46: 61, 47: 62, 48: 63, 49: 64, 50: 65, 51: 66, 52: 67,
 }
 
 
 func _ready() -> void:
 	var sf := SystemFont.new()
-	sf.font_names = PackedStringArray(["Microsoft JhengHei", "Microsoft YaHei", "SimHei", "PMingLiU", "Noto Sans CJK TC"])
-	sf.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+	sf.font_names = PackedStringArray(["Microsoft JhengHei", "Microsoft YaHei", "KaiTi", "SimHei", "Noto Sans CJK TC"])
+	sf.antialiasing = TextServer.FONT_ANTIALIASING_LCD
 	ui_font = sf
 	load_all()
 
 
 func _load_json(path: String) -> Variant:
 	if not FileAccess.file_exists(path):
-		push_error("Missing data file: " + path)
 		return null
 	return JSON.parse_string(FileAccess.get_file_as_string(path))
 
 
 func load_all() -> void:
 	var cfg: Variant = _load_json("res://data/config.json")
-	if cfg is Dictionary:
-		config = cfg
+	if cfg is Dictionary: config = cfg
 
 	castles_by_id.clear()
 	var c_list: Variant = _load_json("res://data/castles.json")
 	if c_list is Array:
-		for item in c_list:
-			castles_by_id[int(item["id"])] = item
+		for item in c_list: castles_by_id[int(item["id"])] = item
 
 	soldiers_by_id.clear()
 	var s_list: Variant = _load_json("res://data/soldiers.json")
 	if s_list is Array:
-		for item in s_list:
-			soldiers_by_id[int(item["id"])] = item
+		for item in s_list: soldiers_by_id[int(item["id"])] = item
 
 	magics_by_id.clear()
 	magics_by_key.clear()
 	var m_list: Variant = _load_json("res://data/magics.json")
 	if m_list is Array:
-		for item in m_list:
-			magics_by_id[int(item["id"])] = item
+		for item in m_list: magics_by_id[int(item["id"])] = item
 	for key in SKILL_KEY_TO_MAGIC_ID.keys():
 		var mid: int = SKILL_KEY_TO_MAGIC_ID[key]
-		if magics_by_id.has(mid):
-			magics_by_key[key] = magics_by_id[mid]
+		if magics_by_id.has(mid): magics_by_key[key] = magics_by_id[mid]
 
 	generals_by_id.clear()
 	var g_list: Variant = _load_json("res://data/generals.json")
 	if g_list is Array:
-		for item in g_list:
-			generals_by_id[int(item["id"])] = item
+		for item in g_list: generals_by_id[int(item["id"])] = item
 
 	factions_by_id.clear()
 	scenarios.clear()
 	var sc_data: Variant = _load_json("res://data/scenarios.json")
 	if sc_data is Dictionary:
-		for f in sc_data.get("factions", []):
-			factions_by_id[int(f["id"])] = f
+		for f in sc_data.get("factions", []): factions_by_id[int(f["id"])] = f
 		scenarios = sc_data.get("scenarios", [])
 
+	help_messages.clear()
+	var h_list: Variant = _load_json("res://data/help_messages.json")
+	if h_list is Array:
+		for item in h_list: help_messages[str(item.get("key", ""))] = str(item.get("desc", ""))
+
+	var bt: Variant = _load_json("res://data/balance_tables.json")
+	if bt is Dictionary: balance_tables = bt
+
 	var mm: Variant = _load_json("res://assets/sgby/map_meta.json")
-	if mm is Dictionary:
-		map_meta = mm
+	if mm is Dictionary: map_meta = mm
 	var ui: Variant = _load_json("res://assets/sgby/units/units_index.json")
-	if ui is Dictionary:
-		units_index = ui
+	if ui is Dictionary: units_index = ui
 	var si: Variant = _load_json("res://assets/sgby/skills/skills_index.json")
-	if si is Dictionary:
-		skills_index = si
+	if si is Dictionary: skills_index = si
 
 
 func castle_coords_to_world(map_x: int, map_y: int) -> Vector2:
-	# 严格对齐原版 stage01.m 像素坐标，使城池核心落在真实古城大殿中心
 	return Vector2(float(map_x) * TILE_STEP_X + 10.0, float(map_y) * TILE_STEP_Y + 5.0)
 
 
@@ -129,6 +134,8 @@ func get_castle_scale_cfg(scale: int) -> Dictionary:
 
 
 func get_faction_color(faction_id: int) -> Color:
+	if FACTION_PALETTE_CN.has(faction_id):
+		return FACTION_PALETTE_CN[faction_id]
 	var f: Dictionary = factions_by_id.get(faction_id, {})
 	return Color.from_string(str(f.get("color", "#8E939B")), Color(0.55, 0.58, 0.61))
 
@@ -150,11 +157,29 @@ func get_soldier(soldier_id: int) -> Dictionary:
 func get_head_texture(portrait_id: int) -> Texture2D:
 	if _head_cache.has(portrait_id):
 		return _head_cache[portrait_id]
-	var path := "res://assets/sgby/heads/head_%03d.png" % clampi(portrait_id, 0, 412)
-	if not ResourceLoader.exists(path):
-		path = "res://assets/sgby/heads/head_001.png"
-	var tex: Texture2D = load(path) if ResourceLoader.exists(path) else null
+	# 优先加载国风厚涂高清立绘 (game/assets/hd/portraits/head_XXX.png)
+	var hd_path := "res://assets/hd/portraits/head_%03d.png" % portrait_id
+	var tex: Texture2D = null
+	if ResourceLoader.exists(hd_path):
+		tex = load(hd_path)
+	else:
+		var path := "res://assets/sgby/heads/head_%03d.png" % clampi(portrait_id, 0, 412)
+		if not ResourceLoader.exists(path):
+			path = "res://assets/sgby/heads/head_001.png"
+		tex = load(path) if ResourceLoader.exists(path) else null
 	_head_cache[portrait_id] = tex
+	return tex
+
+
+func get_hd_unit_texture(archetype: String) -> Texture2D:
+	var key := archetype
+	if key not in ["ship", "cavalry", "infantry", "spearman", "archer", "strategist", "catapult"]:
+		key = "infantry"
+	if _hd_unit_cache.has(key):
+		return _hd_unit_cache[key]
+	var path := "res://assets/hd/sprites/hd_unit_%s.png" % key
+	var tex: Texture2D = load(path) if ResourceLoader.exists(path) else null
+	_hd_unit_cache[key] = tex
 	return tex
 
 
@@ -162,18 +187,7 @@ func get_unit_texture(soldier_id: int) -> Texture2D:
 	var key := str(soldier_id)
 	var path := str(units_index.get(key, ""))
 	if path == "" or not ResourceLoader.exists(path):
-		# 根据兵种大类回退到最贴近的原版模型
-		var s := get_soldier(soldier_id)
-		var arch := str(s.get("archetype", "infantry"))
-		var fallback_id := 0
-		match arch:
-			"spearman": fallback_id = 3
-			"cavalry": fallback_id = 6
-			"archer": fallback_id = 9
-			"strategist": fallback_id = 12
-			"catapult": fallback_id = 24
-			"navy": fallback_id = 15
-		path = str(units_index.get(str(fallback_id), "res://assets/sgby/units/soldier_00.png"))
+		path = "res://assets/sgby/units/soldier_00.png"
 	if _unit_tex_cache.has(path):
 		return _unit_tex_cache[path]
 	var tex: Texture2D = load(path) if ResourceLoader.exists(path) else null

@@ -1,11 +1,14 @@
 extends Node2D
 class_name CastleEntity
-## 原版《三国霸业》城池实体：
-## 精准叠加在原版 6720x10720 大地图的真实古城建筑中央，
-## 完整实现原版太守、农业/商业/治安/征兵4大工作槽、军政分兵/建小兵队/令牌升级/军牌转职、地牢招降释放斩首、粮草交易、箭塔防御与修复！
+## 国风城池实体：
+## - 绑定四周独立城门实体 (GateEntity)，攻城须先破城门
+## - 彻底告别简笔画：采用旋转淡金水墨光晕 Shader、雕木卷轴城名匾额、细琢青铜渐变血条与飘扬锦旗
+## - 完整保留太守、内政4槽、军政分兵/小兵队/令牌/军牌、地牢招降/释放/斩首与城防修建
 
 signal castle_captured(castle: CastleEntity, old_faction: int, new_faction: int)
 signal spawn_army_requested(castle: CastleEntity, general_record: Dictionary, is_squad: bool)
+
+const RING_SHADER := preload("res://assets/shaders/selection_ring.gdshader")
 
 var castle_id: int = 0
 var castle_name: String = ""
@@ -33,17 +36,16 @@ var castle_hp: float = 1000.0
 var max_gate_hp: float = 160.0
 var gate_hp: float = 160.0
 
-var garrison_generals: Array = []  # Array[Dictionary]
-var prisoners: Array = []          # Array[Dictionary] 地牢关押的敌军俘虏！
+var garrison_generals: Array = []
+var prisoners: Array = []
 var mayor_general_id: int = 0
+var gates: Array = []  # Array[GateEntity]
 
-# 原版内政 4 大工作槽位（存 general_id，0 表示空位）：农业/商业/治安/征兵
 var slot_agri_gid: int = 0
 var slot_comm_gid: int = 0
 var slot_order_gid: int = 0
 var slot_recruit_gid: int = 0
 
-# 城池月度预测增减（原版界面显示 人口/±、金/±、糧/±）
 var last_pop_delta: int = 0
 var last_gold_delta: int = 0
 var last_food_delta: int = 0
@@ -55,7 +57,9 @@ var _flag_wave: float = 0.0
 var _hit_flash: float = 0.0
 var _next_squad_uid: int = 10000
 
-const INTERACT_RADIUS := 72.0
+var _ring_rect: ColorRect = null
+
+const INTERACT_RADIUS := 68.0
 const ARROW_RANGE := 240.0
 const ARROW_INTERVAL := 1.4
 
@@ -127,17 +131,70 @@ func _create_runtime_general(base: Dictionary) -> Dictionary:
 
 func _ready() -> void:
 	z_index = 20
+	# 精致旋转淡金水墨光晕选中圈（替代粗糙 draw_arc）
+	_ring_rect = ColorRect.new()
+	_ring_rect.size = Vector2(152, 114)
+	_ring_rect.position = Vector2(-76, -57)
+	_ring_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = RING_SHADER
+	mat.set_shader_parameter("ring_color", Color(0.96, 0.84, 0.42, 0.92))
+	_ring_rect.material = mat
+	_ring_rect.visible = _is_selected
+	add_child(_ring_rect)
+
 	GameState.day_passed.connect(_on_day_passed)
 	GameState.month_passed.connect(_on_month_passed)
 
 
+func register_gate(gate: GateEntity) -> void:
+	gates.append(gate)
+
+
+func get_nearest_intact_gate(from_pos: Vector2) -> GateEntity:
+	var best: GateEntity = null
+	var best_d := INF
+	for g in gates:
+		if is_instance_valid(g) and not g.is_breached():
+			var d := from_pos.distance_to(g.position)
+			if d < best_d:
+				best_d = d
+				best = g
+	return best
+
+
+func has_any_breached_gate() -> bool:
+	if gates.is_empty():
+		return true
+	for g in gates:
+		if is_instance_valid(g) and g.is_breached():
+			return true
+	return false
+
+
+func repair_manual() -> bool:
+	if castle_hp >= max_castle_hp:
+		# 如果城心满血，自动帮修一扇受损城门
+		for g in gates:
+			if is_instance_valid(g) and g.hp < g.max_hp:
+				return g.repair_manual()
+		return false
+	if gold < 30.0:
+		GameState.push_log("【%s】金錢不足，無法修建城防！" % castle_name, Color(0.95, 0.65, 0.45))
+		return false
+	gold -= 30.0
+	castle_hp = minf(max_castle_hp, castle_hp + max_castle_hp * 0.20)
+	AudioManager.play_sfx("hit_wood", 120, -5.0)
+	GameState.push_log("【%s】城防修繕完畢（%d/%d）" % [castle_name, int(castle_hp), int(max_castle_hp)], Color(0.65, 0.98, 0.72))
+	return true
+
+
 func _process(delta: float) -> void:
-	_flag_wave += delta * 4.5
+	_flag_wave += delta * 4.2
 	if _hit_flash > 0.0:
 		_hit_flash = maxf(0.0, _hit_flash - delta * 4.5)
 
 	if not GameState.paused and not GameState.is_game_over and faction_id != 0:
-		# 城箭塔自动防御（原版要求 castle_hp >= 15%）
 		if castle_hp >= max_castle_hp * 0.15:
 			_arrow_cooldown -= delta * GameState.speed_mult
 			if _arrow_cooldown <= 0.0:
@@ -175,33 +232,29 @@ func _on_day_passed(_y: int, _m: int, _d: int) -> void:
 	if faction_id == 0:
 		return
 
-	# 1. 城内武将每日休整恢复体力/法力
 	for g in garrison_generals:
 		g["hp"] = minf(float(g["max_hp"]), float(g["hp"]) + 14.0)
 		g["mp"] = minf(float(g["max_mp"]), float(g["mp"]) + 12.0)
 
-	# 2. 地牢俘虏每过60天忠诚微降（原版 In_Gail_Days_Ref=60）
 	for p in prisoners:
 		if GameState.total_days % 30 == 0:
 			p["loyalty"] = maxi(10, int(p["loyalty"]) - 2)
 
-	# 3. 城防自动修复
 	_repair_day_counter += 1
 	if _repair_day_counter >= 2 and (castle_hp < max_castle_hp or gate_hp < max_gate_hp):
 		_repair_day_counter = 0
 		if gold >= 5.0:
 			gold -= 5.0
-			castle_hp = minf(max_castle_hp, castle_hp + 12.0)
-			gate_hp = minf(max_gate_hp, gate_hp + 8.0)
+			castle_hp = minf(max_castle_hp, castle_hp + 10.0)
+			gate_hp = minf(max_gate_hp, gate_hp + 6.0)
 
-	# 4. 4大内政工作槽按原版公式实时运转并给武将加经验值！
 	var g_agri := find_general(slot_agri_gid)
 	if not g_agri.is_empty() and dev < dev_max and gold >= 10.0:
 		var inc := (float(g_agri["intellect"]) + float(g_agri["leadership"]) * 0.5) / 140.0
 		var actual := minf(inc, dev_max - dev)
 		dev += actual
 		gold = maxf(0.0, gold - actual * 8.0)
-		_add_general_exp(g_agri, 1)
+		g_agri["exp"] = int(g_agri["exp"]) + 1
 
 	var g_comm := find_general(slot_comm_gid)
 	if not g_comm.is_empty() and commerce < commerce_max and gold >= 10.0:
@@ -209,57 +262,41 @@ func _on_day_passed(_y: int, _m: int, _d: int) -> void:
 		var actual := minf(inc, commerce_max - commerce)
 		commerce += actual
 		gold = maxf(0.0, gold - actual * 8.0)
-		_add_general_exp(g_comm, 1)
+		g_comm["exp"] = int(g_comm["exp"]) + 1
 
 	var g_ord := find_general(slot_order_gid)
 	if not g_ord.is_empty() and order_val < order_max:
-		var inc := (float(g_ord["leadership"]) + float(g_ord["force"]) * 0.4) / 140.0
-		order_val = minf(order_max, order_val + inc)
-		_add_general_exp(g_ord, 1)
+		order_val = minf(order_max, order_val + (float(g_ord["leadership"]) + float(g_ord["force"]) * 0.4) / 140.0)
+		g_ord["exp"] = int(g_ord["exp"]) + 1
 
 	var g_rec := find_general(slot_recruit_gid)
 	if not g_rec.is_empty():
-		var amt := maxi(4, int(float(g_rec["leadership"]) / 8.0))
-		if do_recruit(amt) > 0:
-			_add_general_exp(g_rec, 1)
+		if do_recruit(maxi(4, int(float(g_rec["leadership"]) / 8.0))) > 0:
+			g_rec["exp"] = int(g_rec["exp"]) + 1
 
-	# 太守兼职微弱全项提升（原版太守兼职机制）
 	var g_mayor := find_general(mayor_general_id)
 	if not g_mayor.is_empty():
-		if dev < dev_max and gold >= 5.0:
-			dev = minf(dev_max, dev + float(g_mayor["intellect"]) / 420.0)
-		if commerce < commerce_max and gold >= 5.0:
-			commerce = minf(commerce_max, commerce + float(g_mayor["intellect"]) / 420.0)
-		if order_val < order_max:
-			order_val = minf(order_max, order_val + float(g_mayor["leadership"]) / 480.0)
+		if dev < dev_max and gold >= 5.0: dev = minf(dev_max, dev + float(g_mayor["intellect"]) / 420.0)
+		if commerce < commerce_max and gold >= 5.0: commerce = minf(commerce_max, commerce + float(g_mayor["intellect"]) / 420.0)
+		if order_val < order_max: order_val = minf(order_max, order_val + float(g_mayor["leadership"]) / 480.0)
 
 	_recalc_monthly_preview()
 
 
-func _add_general_exp(g: Dictionary, amt: int) -> void:
-	g["exp"] = int(g["exp"]) + amt
-
-
 func _recalc_monthly_preview() -> void:
 	if faction_id == 0:
-		last_pop_delta = 0
-		last_gold_delta = 0
-		last_food_delta = 0
+		last_pop_delta = 0; last_gold_delta = 0; last_food_delta = 0
 		return
 	var pop_d := population * (order_val / 3.0 - 8.0) / 550.0
 	var g_mayor := find_general(mayor_general_id)
 	var m_int := float(g_mayor.get("intellect", 0)) if not g_mayor.is_empty() else 0.0
-	var g_gain := population * commerce / 1000.0 + m_int * 1.4
-	var f_gain := population * dev / 100.0 + m_int * 2.2
-	var upkeep := float(reserve_soldiers) * 0.35 + float(garrison_generals.size()) * 16.0
 	last_pop_delta = int(round(pop_d))
-	last_gold_delta = int(round(g_gain))
-	last_food_delta = int(round(f_gain - upkeep))
+	last_gold_delta = int(round(population * commerce / 1000.0 + m_int * 1.4))
+	last_food_delta = int(round(population * dev / 100.0 + m_int * 2.2 - float(reserve_soldiers) * 0.35 - float(garrison_generals.size()) * 16.0))
 
 
 func _on_month_passed(_y: int, _m: int) -> void:
-	if faction_id == 0:
-		return
+	if faction_id == 0: return
 	_recalc_monthly_preview()
 	population = clampf(population + float(last_pop_delta), pop_min * 0.5, pop_max)
 	gold = maxf(0.0, gold + float(last_gold_delta))
@@ -267,17 +304,14 @@ func _on_month_passed(_y: int, _m: int) -> void:
 
 
 func find_general(gid: int) -> Dictionary:
-	if gid == 0:
-		return {}
+	if gid == 0: return {}
 	for g in garrison_generals:
-		if int(g["id"]) == gid:
-			return g
+		if int(g["id"]) == gid: return g
 	return {}
 
 
 func is_general_working(gid: int) -> String:
-	if gid == 0:
-		return ""
+	if gid == 0: return ""
 	if gid == mayor_general_id: return "太守"
 	if gid == slot_agri_gid: return "農業"
 	if gid == slot_comm_gid: return "商業"
@@ -287,9 +321,9 @@ func is_general_working(gid: int) -> String:
 
 
 func assign_role(role: String, gid: int) -> void:
-	# 先清除该武将原有内政槽位（太守可单独设）
 	if role == "mayor":
 		mayor_general_id = gid
+		AudioManager.play_sfx("ui_click")
 		return
 	if slot_agri_gid == gid: slot_agri_gid = 0
 	if slot_comm_gid == gid: slot_comm_gid = 0
@@ -304,13 +338,8 @@ func assign_role(role: String, gid: int) -> void:
 
 
 func auto_assign_domestic_roles() -> void:
-	mayor_general_id = 0
-	slot_agri_gid = 0
-	slot_comm_gid = 0
-	slot_order_gid = 0
-	slot_recruit_gid = 0
-	if garrison_generals.is_empty():
-		return
+	mayor_general_id = 0; slot_agri_gid = 0; slot_comm_gid = 0; slot_order_gid = 0; slot_recruit_gid = 0
+	if garrison_generals.is_empty(): return
 	var sorted := garrison_generals.duplicate()
 	sorted.sort_custom(func(a, b): return (int(a["intellect"]) + int(a["leadership"])) > (int(b["intellect"]) + int(b["leadership"])))
 	mayor_general_id = int(sorted[0]["id"])
@@ -329,12 +358,10 @@ func _clear_general_from_slots(gid: int) -> void:
 
 
 func do_recruit(amount: int) -> int:
-	if amount <= 0 or reserve_soldiers >= reserve_max:
-		return 0
+	if amount <= 0 or reserve_soldiers >= reserve_max: return 0
 	var avail_pop := int(maxf(0.0, population - pop_min * 0.6))
 	var actual := mini(amount, mini(avail_pop, reserve_max - reserve_soldiers))
-	if actual <= 0 or gold < float(actual) * 1.1:
-		return 0
+	if actual <= 0 or gold < float(actual) * 1.1: return 0
 	population -= float(actual)
 	gold -= float(actual) * 1.1
 	reserve_soldiers += actual
@@ -344,29 +371,23 @@ func do_recruit(amount: int) -> int:
 
 func buy_food(amount_food: int) -> bool:
 	var cost := float(amount_food) * 0.1
-	if gold < cost:
-		return false
-	gold -= cost
-	food += float(amount_food)
+	if gold < cost: return false
+	gold -= cost; food += float(amount_food)
 	AudioManager.play_sfx("ui_click")
 	return true
 
 
 func sell_food(amount_food: int) -> bool:
-	if food < float(amount_food):
-		return false
-	food -= float(amount_food)
-	gold += float(amount_food) * 0.09
+	if food < float(amount_food): return false
+	food -= float(amount_food); gold += float(amount_food) * 0.09
 	AudioManager.play_sfx("ui_click")
 	return true
 
 
 func refill_general_troops(gid: int) -> int:
 	var g := find_general(gid)
-	if g.is_empty():
-		return 0
-	var need := int(g["max_troops"]) - int(g["troops"])
-	var give := mini(need, reserve_soldiers)
+	if g.is_empty(): return 0
+	var give := mini(int(g["max_troops"]) - int(g["troops"]), reserve_soldiers)
 	if give > 0:
 		g["troops"] = int(g["troops"]) + give
 		reserve_soldiers -= give
@@ -376,8 +397,7 @@ func refill_general_troops(gid: int) -> int:
 
 func dismiss_general_troops(gid: int) -> int:
 	var g := find_general(gid)
-	if g.is_empty():
-		return 0
+	if g.is_empty(): return 0
 	var ret := mini(int(g["troops"]), reserve_max - reserve_soldiers)
 	if ret > 0:
 		g["troops"] = int(g["troops"]) - ret
@@ -392,46 +412,36 @@ func can_level_up_general(g: Dictionary) -> bool:
 
 
 func token_level_up(gid: int) -> bool:
-	# 原版“令牌”升级
 	var g := find_general(gid)
-	if g.is_empty():
-		return false
-	if not can_level_up_general(g) and gold < 250.0:
-		return false
-	if not can_level_up_general(g):
-		gold -= 250.0
+	if g.is_empty(): return false
+	if not can_level_up_general(g) and gold < 250.0: return false
+	if not can_level_up_general(g): gold -= 250.0
 	g["level"] = int(g["level"]) + 1
 	g["max_troops"] = int(g["max_troops"]) + 15
 	g["max_hp"] = float(g["max_hp"]) + 18.0
 	g["hp"] = float(g["max_hp"])
 	AudioManager.play_sfx("level_up")
-	GameState.push_log("【%s】獲頒令牌，晉升至 Lv.%d！" % [str(g["name"]), int(g["level"])], Color(1.0, 0.88, 0.35))
+	GameState.push_log("【%s】獲頒令牌，晉升至 Lv.%d！" % [str(g["name"]), int(g["level"])], Color(0.98, 0.86, 0.40))
 	return true
 
 
 func medal_promote_soldier(gid: int) -> bool:
-	# 原版“军牌”转升高级兵种
 	var g := find_general(gid)
-	if g.is_empty():
-		return false
+	if g.is_empty(): return false
 	var cur_sid := int(g["soldier_id"])
-	if not GameData.SOLDIER_PROMOTE.has(cur_sid) or gold < 350.0:
-		return false
+	if not GameData.SOLDIER_PROMOTE.has(cur_sid) or gold < 350.0: return false
 	gold -= 350.0
 	var next_sid := int(GameData.SOLDIER_PROMOTE[cur_sid])
 	g["soldier_id"] = next_sid
-	var next_name := str(GameData.get_soldier(next_sid).get("name", ""))
 	AudioManager.play_sfx("level_up")
-	GameState.push_log("【%s】獲頒軍牌，轉升為【%s】！" % [str(g["name"]), next_name], Color(1.0, 0.85, 0.35))
+	GameState.push_log("【%s】獲頒軍牌，轉升【%s】！" % [str(g["name"]), str(GameData.get_soldier(next_sid).get("name", ""))], Color(0.98, 0.86, 0.40))
 	return true
 
 
 func spawn_small_squad(soldier_id: int) -> bool:
-	# 原版军政：消耗待命兵组建小兵队 (19步/20枪/21骑/22弓/23水/24投石车)
 	var cost_soldiers := 50 if soldier_id != 24 else 60
 	var cost_gold := 120.0 if soldier_id != 24 else 300.0
-	if reserve_soldiers < cost_soldiers or gold < cost_gold:
-		return false
+	if reserve_soldiers < cost_soldiers or gold < cost_gold: return false
 	reserve_soldiers -= cost_soldiers
 	gold -= cost_gold
 	var sdata := GameData.get_soldier(soldier_id)
@@ -439,16 +449,12 @@ func spawn_small_squad(soldier_id: int) -> bool:
 	var squad_rec := {
 		"id": castle_id * 10000 + _next_squad_uid,
 		"name": str(sdata.get("name", "小兵隊")),
-		"portrait_id": 0,
-		"leadership": 55, "force": 60, "intellect": 30, "loyalty": 100,
-		"soldier_id": soldier_id,
-		"level": 1, "exp": 0,
+		"portrait_id": 0, "leadership": 55, "force": 60, "intellect": 30, "loyalty": 100,
+		"soldier_id": soldier_id, "level": 1, "exp": 0,
 		"troops": cost_soldiers, "max_troops": cost_soldiers,
 		"hp": 115.0 if soldier_id != 24 else 145.0,
 		"max_hp": 115.0 if soldier_id != 24 else 145.0,
-		"mp": 0.0, "max_mp": 0.0,
-		"skills": {},
-		"is_squad": true,
+		"mp": 0.0, "max_mp": 0.0, "skills": {}, "is_squad": true,
 	}
 	AudioManager.play_sfx("recruit")
 	spawn_army_requested.emit(self, squad_rec, true)
@@ -460,8 +466,7 @@ func dispatch_general(gid: int) -> bool:
 		if int(garrison_generals[i]["id"]) == gid:
 			refill_general_troops(gid)
 			var g: Dictionary = garrison_generals[i]
-			if int(g["troops"]) <= 0:
-				return false
+			if int(g["troops"]) <= 0: return false
 			garrison_generals.remove_at(i)
 			_clear_general_from_slots(gid)
 			if mayor_general_id == 0 and not garrison_generals.is_empty():
@@ -478,8 +483,7 @@ func accept_returning_general(general_record: Dictionary) -> void:
 		reserve_soldiers = mini(reserve_max, reserve_soldiers + int(general_record.get("troops", 0)))
 		return
 	garrison_generals.append(general_record)
-	if mayor_general_id == 0:
-		mayor_general_id = int(general_record["id"])
+	if mayor_general_id == 0: mayor_general_id = int(general_record["id"])
 
 
 func imprison_general(general_record: Dictionary) -> void:
@@ -490,11 +494,9 @@ func imprison_general(general_record: Dictionary) -> void:
 
 
 func prison_persuade(prisoner_idx: int) -> bool:
-	if prisoner_idx < 0 or prisoner_idx >= prisoners.size():
-		return false
+	if prisoner_idx < 0 or prisoner_idx >= prisoners.size(): return false
 	var p: Dictionary = prisoners[prisoner_idx]
-	var chance := clampf(1.05 - float(p.get("loyalty", 80)) / 105.0, 0.18, 0.85)
-	if randf() <= chance:
+	if randf() <= clampf(1.05 - float(p.get("loyalty", 80)) / 105.0, 0.18, 0.85):
 		prisoners.remove_at(prisoner_idx)
 		p["loyalty"] = 78
 		p["troops"] = mini(int(p["max_troops"]), reserve_soldiers)
@@ -503,26 +505,23 @@ func prison_persuade(prisoner_idx: int) -> bool:
 		AudioManager.play_sfx("level_up")
 		GameState.push_log("招降成功！【%s】歸順我軍！" % str(p["name"]), Color(0.55, 1.0, 0.65))
 		return true
-	else:
-		p["loyalty"] = maxi(10, int(p["loyalty"]) - 8)
-		AudioManager.play_sfx("ui_click")
-		GameState.push_log("【%s】寧死不屈，招降失敗（忠誠略降）。" % str(p["name"]), Color(0.95, 0.65, 0.50))
-		return false
+	p["loyalty"] = maxi(10, int(p["loyalty"]) - 8)
+	AudioManager.play_sfx("ui_click")
+	GameState.push_log("【%s】寧死不屈，招降未果。" % str(p["name"]), Color(0.95, 0.65, 0.50))
+	return false
 
 
 func prison_release(prisoner_idx: int) -> void:
-	if prisoner_idx < 0 or prisoner_idx >= prisoners.size():
-		return
+	if prisoner_idx < 0 or prisoner_idx >= prisoners.size(): return
 	var p: Dictionary = prisoners[prisoner_idx]
 	prisoners.remove_at(prisoner_idx)
 	AudioManager.play_sfx("ui_click")
-	GameState.push_log("釋放俘虜【%s】出城，展現仁德！" % str(p["name"]), Color(0.75, 0.90, 1.0))
+	GameState.push_log("釋放俘虜【%s】，治安微升。" % str(p["name"]), Color(0.75, 0.90, 1.0))
 	order_val = minf(order_max, order_val + 4.0)
 
 
 func prison_execute(prisoner_idx: int) -> void:
-	if prisoner_idx < 0 or prisoner_idx >= prisoners.size():
-		return
+	if prisoner_idx < 0 or prisoner_idx >= prisoners.size(): return
 	var p: Dictionary = prisoners[prisoner_idx]
 	prisoners.remove_at(prisoner_idx)
 	AudioManager.play_sfx("dead_1")
@@ -530,20 +529,12 @@ func prison_execute(prisoner_idx: int) -> void:
 
 
 func take_siege_damage(amount: float, attacker_faction: int) -> void:
-	if not GameState.are_hostile(faction_id, attacker_faction):
-		return
+	if not GameState.are_hostile(faction_id, attacker_faction): return
 	_hit_flash = 1.0
 	AudioManager.play_sfx("hit_wood", 250, -8.0)
 	if faction_id == GameState.player_faction_id:
 		AudioManager.play_sfx("alarm_danger", 4000, -6.0)
-	if gate_hp > 0.0:
-		var remain := amount - gate_hp
-		gate_hp = maxf(0.0, gate_hp - amount)
-		if remain > 0.0:
-			castle_hp = maxf(0.0, castle_hp - remain)
-	else:
-		castle_hp = maxf(0.0, castle_hp - amount)
-
+	castle_hp = maxf(0.0, castle_hp - amount)
 	if castle_hp <= 0.0:
 		_on_captured(attacker_faction)
 
@@ -551,28 +542,28 @@ func take_siege_damage(amount: float, attacker_faction: int) -> void:
 func _on_captured(new_faction: int) -> void:
 	var old_faction := faction_id
 	faction_id = new_faction
-	castle_hp = max_castle_hp * 0.45
-	gate_hp = max_gate_hp * 0.40
+	castle_hp = max_castle_hp * 0.50
+	gate_hp = max_gate_hp * 0.50
 	order_val = maxf(35.0, order_val - 15.0)
-	# 释放地牢中全部俘虏归还其原主或加入攻城方
-	for p in prisoners:
-		garrison_generals.append(p)
+	for g in gates:
+		if is_instance_valid(g):
+			g.hp = g.max_hp * 0.55
+			g._refresh_visual()
+
+	for p in prisoners: garrison_generals.append(p)
 	prisoners.clear()
 
 	var displaced := garrison_generals.duplicate()
 	garrison_generals.clear()
-	mayor_general_id = 0
-	slot_agri_gid = 0; slot_comm_gid = 0; slot_order_gid = 0; slot_recruit_gid = 0
+	mayor_general_id = 0; slot_agri_gid = 0; slot_comm_gid = 0; slot_order_gid = 0; slot_recruit_gid = 0
 	if old_faction != 0 and not displaced.is_empty():
 		var fallback := _find_friendly_castle(old_faction)
 		for g in displaced:
-			if fallback != null and randf() < 0.65:
-				fallback.accept_returning_general(g)
-			else:
-				imprison_general(g)
+			if fallback != null and randf() < 0.65: fallback.accept_returning_general(g)
+			else: imprison_general(g)
 	auto_assign_domestic_roles()
 	AudioManager.play_sfx("capture_win")
-	GameState.push_log("【%s】攻克了【%s】！" % [GameData.get_faction_name(new_faction), castle_name], GameData.get_faction_color(new_faction).lightened(0.25))
+	GameState.push_log("【%s】攻克了【%s】！" % [GameData.get_faction_name(new_faction), castle_name], GameData.get_faction_color(new_faction).lightened(0.3))
 	castle_captured.emit(self, old_faction, new_faction)
 	GameState.check_victory_state()
 
@@ -583,14 +574,14 @@ func _find_friendly_castle(fid: int) -> CastleEntity:
 	for c in GameState.castles:
 		if c != self and is_instance_valid(c) and c.faction_id == fid:
 			var d := position.distance_to(c.position)
-			if d < best_d:
-				best_d = d
-				best = c
+			if d < best_d: best_d = d; best = c
 	return best
 
 
 func set_selected(sel: bool) -> void:
 	_is_selected = sel
+	if _ring_rect != null:
+		_ring_rect.visible = sel
 
 
 func contains_world_point(world_pos: Vector2) -> bool:
@@ -632,41 +623,49 @@ func deserialize(d: Dictionary) -> void:
 
 func _draw() -> void:
 	var fcol := GameData.get_faction_color(faction_id)
-	# 选中高亮光圈
-	if _is_selected:
-		draw_arc(Vector2(0, 0), 66.0, 0.0, TAU, 36, Color(1.0, 0.90, 0.30, 0.95), 2.5)
-		draw_arc(Vector2(0, 0), 72.0, 0.0, TAU, 36, Color(1.0, 0.90, 0.30, 0.35), 1.5)
-
-	# 受击红闪提示
 	if _hit_flash > 0.05:
-		draw_circle(Vector2.ZERO, 44.0, Color(1.0, 0.35, 0.15, _hit_flash * 0.35))
+		draw_circle(Vector2.ZERO, 42.0, Color(0.95, 0.32, 0.12, _hit_flash * 0.32))
 
-	# 城头飘扬的原版风格势力大旗
-	var pole_x := 10.0
-	var pole_top := -68.0
-	var wave := sin(_flag_wave) * 3.5
-	draw_line(Vector2(pole_x, -18), Vector2(pole_x, pole_top), Color(0.28, 0.18, 0.09), 2.5)
-	var flag_pts := PackedVector2Array([
-		Vector2(pole_x + 1, pole_top),
-		Vector2(pole_x + 28, pole_top + 4 + wave),
-		Vector2(pole_x + 23, pole_top + 13 + wave * 0.6),
-		Vector2(pole_x + 1, pole_top + 15),
+	# 城头飘扬古风锦旗（带鎏金枪尖与流苏）
+	var px := 12.0
+	var ptop := -72.0
+	var wv := sin(_flag_wave) * 3.0
+	draw_line(Vector2(px, -16), Vector2(px, ptop), Color(0.24, 0.15, 0.08), 2.5)
+	draw_circle(Vector2(px, ptop - 2), 2.5, Color(0.95, 0.80, 0.35))
+	var fpts := PackedVector2Array([
+		Vector2(px + 1, ptop),
+		Vector2(px + 30, ptop + 4 + wv),
+		Vector2(px + 25, ptop + 14 + wv * 0.6),
+		Vector2(px + 1, ptop + 17),
 	])
-	draw_colored_polygon(flag_pts, fcol)
-	draw_polyline(flag_pts, Color(0.95, 0.85, 0.45, 0.85), 1.0)
+	draw_colored_polygon(fpts, fcol)
+	draw_polyline(fpts, Color(0.94, 0.82, 0.44, 0.9), 1.2)
 
-	# 城防/城门双血条
-	var bw := 66.0
-	var by := -82.0
-	draw_rect(Rect2(-bw * 0.5 - 1, by - 1, bw + 2, 9), Color(0.06, 0.05, 0.04, 0.85))
-	draw_rect(Rect2(-bw * 0.5, by, bw * clampf(castle_hp / maxf(1.0, max_castle_hp), 0.0, 1.0), 4), fcol.lightened(0.15))
-	draw_rect(Rect2(-bw * 0.5, by + 5, bw * clampf(gate_hp / maxf(1.0, max_gate_hp), 0.0, 1.0), 2), Color(0.95, 0.72, 0.25))
+	# 细琢青铜边框城防进度条（仅在受损或被选中时显示，保持地图清爽如画！）
+	if _is_selected or castle_hp < max_castle_hp:
+		var bw := 74.0
+		var by := -86.0
+		draw_rect(Rect2(-bw * 0.5 - 2, by - 2, bw + 4, 10), Color(0.12, 0.09, 0.06, 0.90))
+		draw_rect(Rect2(-bw * 0.5, by, bw * clampf(castle_hp / maxf(1.0, max_castle_hp), 0.0, 1.0), 6), fcol.lightened(0.18))
+		draw_rect(Rect2(-bw * 0.5 - 2, by - 2, bw + 4, 10), Color(0.82, 0.68, 0.36, 0.92), false, 1.2)
 
-	# 古典城名木牌
+	# 精致雕木古卷轴城名匾额（含势力印章徽记 + 城名 + 将领数）
 	var font: Font = GameData.ui_font if GameData.ui_font != null else ThemeDB.fallback_font
-	var lbl := "%s(%d)" % [castle_name, garrison_generals.size()]
-	var tsz := font.get_string_size(lbl, HORIZONTAL_ALIGNMENT_CENTER, -1, 12)
-	var rect := Rect2(-tsz.x * 0.5 - 6, 36, tsz.x + 12, 18)
-	draw_rect(rect, Color(0.10, 0.08, 0.06, 0.86))
-	draw_rect(rect, fcol, false, 1.5)
-	draw_string(font, Vector2(-tsz.x * 0.5, 49), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1.0, 0.96, 0.84))
+	var title := "%s  %d將" % [castle_name, garrison_generals.size()]
+	var tsz := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+	var pad_l := 22.0
+	var pad_r := 10.0
+	var rw := tsz.x + pad_l + pad_r
+	var rh := 22.0
+	var rx := -rw * 0.5
+	var ry := 34.0
+	# 投影 + 卷轴木轴头 + 宣纸暗木底
+	draw_rect(Rect2(rx + 2, ry + 2, rw, rh), Color(0.04, 0.03, 0.02, 0.55))
+	draw_rect(Rect2(rx - 4, ry - 2, 4, rh + 4), Color(0.76, 0.60, 0.30))
+	draw_rect(Rect2(rx + rw, ry - 2, 4, rh + 4), Color(0.76, 0.60, 0.30))
+	draw_rect(Rect2(rx, ry, rw, rh), Color(0.14, 0.11, 0.08, 0.92))
+	draw_rect(Rect2(rx, ry, rw, rh), Color(0.80, 0.66, 0.36, 0.95), false, 1.4)
+	# 左侧势力朱砂印章小方
+	draw_rect(Rect2(rx + 4, ry + 4, 13, 14), fcol)
+	draw_rect(Rect2(rx + 4, ry + 4, 13, 14), Color(0.95, 0.85, 0.55, 0.8), false, 1.0)
+	draw_string(font, Vector2(rx + pad_l, ry + 15.5), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.98, 0.94, 0.82))

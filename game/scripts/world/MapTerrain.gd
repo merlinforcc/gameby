@@ -1,5 +1,7 @@
 extends Node2D
-## 原版 6720x10720 全大地图流式区块渲染器（动态加载可见 512x512 原版 stage01.m 烘焙图块）
+## 国风水墨山川大地图流式区块渲染器：挂载 ink_map_grade.gdshader 实现宣纸青绿水墨与浮云质感
+
+const INK_SHADER := preload("res://assets/shaders/ink_map_grade.gdshader")
 
 var _loaded_chunks: Dictionary = {}  # Vector2i -> Sprite2D
 var _chunk_size: int = 512
@@ -16,8 +18,8 @@ func _ready() -> void:
 
 
 func update_visible_chunks(cam_pos: Vector2, cam_zoom: float, viewport_size: Vector2) -> void:
-	var half_w := (viewport_size.x / maxf(0.25, cam_zoom)) * 0.65
-	var half_h := (viewport_size.y / maxf(0.25, cam_zoom)) * 0.65
+	var half_w := (viewport_size.x / maxf(0.25, cam_zoom)) * 0.68
+	var half_h := (viewport_size.y / maxf(0.25, cam_zoom)) * 0.68
 	var cx0 := clampi(int(floorf((cam_pos.x - half_w) / float(_chunk_size))), 0, _chunks_x - 1)
 	var cx1 := clampi(int(floorf((cam_pos.x + half_w) / float(_chunk_size))), 0, _chunks_x - 1)
 	var cy0 := clampi(int(floorf((cam_pos.y - half_h) / float(_chunk_size))), 0, _chunks_y - 1)
@@ -36,7 +38,6 @@ func update_visible_chunks(cam_pos: Vector2, cam_zoom: float, viewport_size: Vec
 			if not _loaded_chunks.has(k):
 				_load_chunk(k)
 
-	# 卸载远离视口的旧区块以保持低内存占用
 	for k in _loaded_chunks.keys():
 		if not needed.has(k):
 			var sp: Sprite2D = _loaded_chunks[k]
@@ -52,6 +53,11 @@ func _load_chunk(k: Vector2i) -> void:
 	var sp := Sprite2D.new()
 	sp.centered = false
 	sp.texture = load(path)
+	sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	sp.position = Vector2(float(k.x * _chunk_size), float(k.y * _chunk_size))
+	var mat := ShaderMaterial.new()
+	mat.shader = INK_SHADER
+	mat.set_shader_parameter("world_offset", sp.position)
+	sp.material = mat
 	add_child(sp)
 	_loaded_chunks[k] = sp

@@ -1,11 +1,11 @@
 ; Engine configuration file.
-; Authentic 800x600 classic San Guo Ba Ye (三國霸業) layout scaled crisply to modern screens.
+; 16:9 Modern HD Chinese Ink-Wash Impasto Remake (三國霸業・一統天下)
 
 config_version=5
 
 [application]
 
-config/name="三國霸業 (Godot 4 原版對齊重製版)"
+config/name="三國霸業・一統天下 (國風水墨高清重製版)"
 run/main_scene="res://scenes/MainMenu.tscn"
 config/features=PackedStringArray("4.3", "Forward Plus")
 config/icon=""
@@ -14,19 +14,20 @@ config/icon=""
 
 GameData="*res://scripts/autoload/GameData.gd"
 AudioManager="*res://scripts/autoload/AudioManager.gd"
+NavSystem="*res://scripts/autoload/NavSystem.gd"
 GameState="*res://scripts/autoload/GameState.gd"
 
 [display]
 
-window/size/viewport_width=800
-window/size/viewport_height=600
-window/size/window_width_override=1200
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/window_width_override=1600
 window/size/window_height_override=900
 window/stretch/mode="canvas_items"
-window/stretch/aspect="keep"
+window/stretch/aspect="expand"
 
 [rendering]
 
-textures/canvas_textures/default_texture_filter=0
+textures/canvas_textures/default_texture_filter=1
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"

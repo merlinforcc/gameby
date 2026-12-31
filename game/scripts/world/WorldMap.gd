@@ -1,7 +1,9 @@
 extends Node2D
 class_name WorldMap
-## 原版《三国霸业》无缝大地图主控场景 (6720x10720)：
-## 流式区块加载、原版38城坐标对齐、框选编组、5阵形、巡逻、插军旗、FLC技能施放与存档恢复
+## M1 升级版主世界控制器：
+## - 16:9 现代宽屏视口适配（右侧 316px 宣纸卷轴面板，左侧开阔水墨山川大地图）
+## - 为全部 38 城生成四周独立可攻破/可修建城门 (GateEntity)
+## - 支持“修建模式”点击破损城门或城池修补、A* 陆水寻路与自动入水换船
 
 const CASTLE_SCENE := preload("res://scenes/world/CastleEntity.tscn")
 const ARMY_SCENE := preload("res://scenes/world/ArmyUnit.tscn")
@@ -12,6 +14,7 @@ const ARMY_SCENE := preload("res://scenes/world/ArmyUnit.tscn")
 @onready var ai_controller: FactionAI = $FactionAI
 @onready var hud: CanvasLayer = $HUD
 
+var gates_list: Array = []  # Array[GateEntity]
 var _dragging_box: bool = false
 var _box_start_world: Vector2 = Vector2.ZERO
 var _box_end_world: Vector2 = Vector2.ZERO
@@ -19,23 +22,30 @@ var _panning_mmb: bool = false
 var _last_mouse_screen: Vector2 = Vector2.ZERO
 var _next_castle_cycle_idx: int = 0
 var _spawn_slot_counter: int = 0
-var placing_patrol_target: bool = false
 
-const CAM_PAN_SPEED := 680.0
+var placing_patrol_target: bool = false
+var repair_mode: bool = false
+
+const CAM_PAN_SPEED := 760.0
 const MIN_ZOOM := 0.55
-const MAX_ZOOM := 1.50
-const MAP_VIEW_WIDTH := 560.0  # 800x600 经典布局中左侧 560px 为主地图视口
+const MAX_ZOOM := 1.60
+const RIGHT_PANEL_WIDTH := 316.0
+const TOP_BAR_HEIGHT := 46.0
 
 
 func _ready() -> void:
-	# 相机偏移使世界锚点居中在左侧 560x600 视口中央 (280, 300) 而非整个 800x600 的 (400, 300)
-	camera.offset = Vector2(120.0, 0.0)
+	_update_camera_offset()
 	AudioManager.play_bgm("bgm_main")
 	if GameState.pending_load_save and GameState.has_save_file():
 		GameState.pending_load_save = false
 		load_from_save()
 	else:
 		load_scenario(GameState.current_scenario_id, GameState.player_faction_id)
+
+
+func _update_camera_offset() -> void:
+	# 让相机焦点居中在左侧开阔主地图视口
+	camera.offset = Vector2(RIGHT_PANEL_WIDTH * 0.5, -TOP_BAR_HEIGHT * 0.5)
 
 
 func load_scenario(scenario_id: String, chosen_player_fid: int = -1) -> void:
@@ -49,9 +59,13 @@ func load_scenario(scenario_id: String, chosen_player_fid: int = -1) -> void:
 
 	for child in entities_root.get_children():
 		child.queue_free()
+	gates_list.clear()
+	NavSystem.clear_gates()
 
 	GameState.reset_for_scenario(chosen, chosen_player_fid)
 	_spawn_slot_counter = 0
+	repair_mode = false
+	placing_patrol_target = false
 
 	var setup_by_cid: Dictionary = {}
 	for item in chosen.get("castle_setups", []):
@@ -59,6 +73,7 @@ func load_scenario(scenario_id: String, chosen_player_fid: int = -1) -> void:
 
 	var include_all := bool(chosen.get("include_all_valid_castles", true))
 	var first_player_castle: CastleEntity = null
+	var castles_by_cid: Dictionary = {}
 
 	for cid in GameData.castles_by_id.keys():
 		var c_data: Dictionary = GameData.castles_by_id[cid]
@@ -78,15 +93,26 @@ func load_scenario(scenario_id: String, chosen_player_fid: int = -1) -> void:
 		castle.setup_from_data(c_data, owner_fid, gen_ids)
 		castle.spawn_army_requested.connect(_on_castle_spawn_army)
 		GameState.castles.append(castle)
+		castles_by_cid[int(cid)] = castle
 
 		if owner_fid == GameState.player_faction_id and first_player_castle == null:
 			first_player_castle = castle
 
+	# 生成全部城池的四向独立城门实体并注册到 NavSystem
+	for g_meta in NavSystem.gates_meta:
+		var cid := int(g_meta.get("castle_id", 0))
+		if castles_by_cid.has(cid):
+			var castle: CastleEntity = castles_by_cid[cid]
+			var gate := GateEntity.new()
+			entities_root.add_child(gate)
+			gate.setup(g_meta, castle)
+			castle.register_gate(gate)
+			gates_list.append(gate)
+
 	if first_player_castle != null:
-		camera.position = first_player_castle.position
-		camera.zoom = Vector2(1.0, 1.0)
-		GameState.rally_point = first_player_castle.position + Vector2(0, 125)
-		# 开局自动派 2 名猛将列阵城外（使用原版专属名将模型！）
+		camera.position = first_player_castle.position + Vector2(0, 20)
+		camera.zoom = Vector2(1.05, 1.05)
+		GameState.rally_point = first_player_castle.position + Vector2(0, 170)
 		var auto_out := 0
 		for g in first_player_castle.garrison_generals.duplicate():
 			if int(g["id"]) != first_player_castle.mayor_general_id and auto_out < 2:
@@ -94,10 +120,10 @@ func load_scenario(scenario_id: String, chosen_player_fid: int = -1) -> void:
 					auto_out += 1
 		GameState.select_castle(first_player_castle)
 	else:
-		camera.position = Vector2(2520.0, 4660.0)  # 洛阳附近
+		camera.position = Vector2(2520.0, 4660.0)
 
 	_update_map_chunks()
-	GameState.push_log("【%s】一統天下開戰！" % GameData.get_faction_name(GameState.player_faction_id), Color(1.0, 0.90, 0.45))
+	GameState.push_log("【%s】一統天下開局！已啟用 A* 尋路、四向獨立城門與江河樓船系統" % GameData.get_faction_name(GameState.player_faction_id), Color(0.98, 0.88, 0.48))
 
 
 func load_from_save() -> void:
@@ -106,10 +132,8 @@ func load_from_save() -> void:
 		load_scenario("all_china_38", GameState.player_faction_id)
 		return
 	load_scenario(str(d.get("scenario_id", "all_china_38")), int(d.get("player_faction_id", 1)))
-	# 清理开局自动生成的部队，按存档重建
 	for u in GameState.armies.duplicate():
-		if is_instance_valid(u):
-			u.queue_free()
+		if is_instance_valid(u): u.queue_free()
 	GameState.armies.clear()
 
 	GameState.year = int(d.get("year", 196))
@@ -121,12 +145,10 @@ func load_from_save() -> void:
 	GameState.rally_point = Vector2(float(d.get("rally_x", 0.0)), float(d.get("rally_y", 0.0)))
 
 	var c_map: Dictionary = {}
-	for c: CastleEntity in GameState.castles:
-		c_map[c.castle_id] = c
+	for c: CastleEntity in GameState.castles: c_map[c.castle_id] = c
 	for cs in d.get("castles", []):
 		var cid := int(cs.get("castle_id", 0))
-		if c_map.has(cid):
-			(c_map[cid] as CastleEntity).deserialize(cs)
+		if c_map.has(cid): (c_map[cid] as CastleEntity).deserialize(cs)
 
 	for a_rec in d.get("armies", []):
 		var unit: ArmyUnit = ARMY_SCENE.instantiate()
@@ -140,17 +162,23 @@ func load_from_save() -> void:
 		GameState.armies.append(unit)
 
 	focus_next_player_castle()
-	GameState.push_log("已成功載入存檔進度！", Color(0.65, 1.0, 0.72))
+	GameState.push_log("已載入存檔進度！", Color(0.65, 1.0, 0.72))
 
 
 func _on_castle_spawn_army(castle: CastleEntity, general_record: Dictionary, _is_squad: bool) -> void:
 	var unit: ArmyUnit = ARMY_SCENE.instantiate()
 	entities_root.add_child(unit)
-	var slot_angles := [2.15, 1.00, 1.78, 1.36, 2.52, 0.62]
+	# 在城池南城门外空地整齐列阵，绝不卡墙
+	var slot_angles := [1.85, 1.29, 2.18, 0.96, 1.57, 2.45, 0.69]
 	var ang: float = slot_angles[_spawn_slot_counter % slot_angles.size()]
-	var ring: float = 172.0 + float((_spawn_slot_counter / slot_angles.size()) % 2) * 38.0
+	var ring: float = 158.0 + float((_spawn_slot_counter / slot_angles.size()) % 2) * 38.0
 	_spawn_slot_counter += 1
-	unit.position = castle.position + Vector2(cos(ang), sin(ang)) * ring
+	var spawn_p := castle.position + Vector2(cos(ang), sin(ang)) * ring
+	# 若刚好落到墙体，回退至可通行格
+	var sc := NavSystem.world_to_cell(spawn_p)
+	if NavSystem.get_cell_type(sc.x, sc.y) == NavSystem.CELL_WALL:
+		spawn_p = castle.position + Vector2(0, 155)
+	unit.position = spawn_p
 	unit.setup(castle.faction_id, general_record, castle)
 	unit.unit_destroyed.connect(_on_army_removed)
 	unit.unit_entered_castle.connect(_on_army_entered_castle)
@@ -197,8 +225,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
-		# 右侧 240px UI 面板或顶部状态条不穿透到底层地图点击
-		if mb.pressed and (mb.position.x >= MAP_VIEW_WIDTH or mb.position.y <= 34.0):
+		var vp_sz := get_viewport_rect().size
+		if mb.pressed and (mb.position.x >= vp_sz.x - RIGHT_PANEL_WIDTH or mb.position.y <= TOP_BAR_HEIGHT):
 			return
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
 			_zoom_camera(1.12)
@@ -210,6 +238,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
 			var world_p := get_global_mouse_position()
 			if mb.pressed:
+				if repair_mode:
+					_try_repair_at(world_p)
+					return
 				if GameState.placing_rally_flag:
 					GameState.rally_point = world_p
 					GameState.placing_rally_flag = false
@@ -219,8 +250,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if placing_patrol_target:
 					placing_patrol_target = false
 					for u: ArmyUnit in GameState.selected_armies:
-						if is_instance_valid(u) and not u.is_dead:
-							u.command_patrol(world_p)
+						if is_instance_valid(u) and not u.is_dead: u.command_patrol(world_p)
 					AudioManager.play_sfx("order_yes")
 					_spawn_order_ping(world_p, Color(0.55, 0.85, 1.0))
 					return
@@ -235,7 +265,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					_dragging_box = false
 					_finish_left_click_or_box(world_p)
 		elif mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
-			if GameState.placing_rally_flag or placing_patrol_target or not GameState.casting_magic.is_empty():
+			if repair_mode or GameState.placing_rally_flag or placing_patrol_target or not GameState.casting_magic.is_empty():
+				repair_mode = false
 				GameState.placing_rally_flag = false
 				placing_patrol_target = false
 				GameState.cancel_casting()
@@ -251,21 +282,32 @@ func _unhandled_input(event: InputEvent) -> void:
 			_clamp_camera()
 
 
+func _try_repair_at(world_p: Vector2) -> void:
+	for g: GateEntity in gates_list:
+		if is_instance_valid(g) and g.get_faction_id() == GameState.player_faction_id and g.contains_world_point(world_p):
+			g.repair_manual()
+			return
+	for c: CastleEntity in GameState.castles:
+		if is_instance_valid(c) and c.faction_id == GameState.player_faction_id and c.contains_world_point(world_p):
+			c.repair_manual()
+			return
+	GameState.push_log("請左鍵點擊我方受損城門或城池修建（右鍵退出修建模式）", Color(0.95, 0.82, 0.50))
+
+
 func _handle_key(ev: InputEventKey) -> void:
 	if ev.keycode == KEY_SPACE:
 		GameState.toggle_pause()
 	elif ev.keycode == KEY_TAB:
 		focus_next_player_castle()
 	elif ev.keycode == KEY_ESCAPE:
+		repair_mode = false
 		GameState.cancel_casting()
 		GameState.placing_rally_flag = false
 		placing_patrol_target = false
 	elif ev.keycode >= KEY_1 and ev.keycode <= KEY_6:
 		var slot := int(ev.keycode - KEY_1) + 1
-		if ev.ctrl_pressed:
-			assign_control_group(slot)
-		else:
-			recall_control_group(slot)
+		if ev.ctrl_pressed: assign_control_group(slot)
+		else: recall_control_group(slot)
 
 
 func assign_control_group(slot: int) -> void:
@@ -276,12 +318,10 @@ func assign_control_group(slot: int) -> void:
 
 
 func recall_control_group(slot: int) -> void:
-	if not GameState.control_groups.has(slot):
-		return
+	if not GameState.control_groups.has(slot): return
 	var alive: Array = []
 	for u in GameState.control_groups[slot]:
-		if is_instance_valid(u) and not u.is_dead:
-			alive.append(u)
+		if is_instance_valid(u) and not u.is_dead: alive.append(u)
 	if not alive.is_empty():
 		GameState.select_armies(alive)
 		jump_camera_to(alive[0].position)
@@ -308,10 +348,8 @@ func jump_camera_to(world_pos: Vector2) -> void:
 func focus_next_player_castle() -> void:
 	var mine: Array = []
 	for c in GameState.castles:
-		if is_instance_valid(c) and c.faction_id == GameState.player_faction_id:
-			mine.append(c)
-	if mine.is_empty():
-		return
+		if is_instance_valid(c) and c.faction_id == GameState.player_faction_id: mine.append(c)
+	if mine.is_empty(): return
 	_next_castle_cycle_idx = (_next_castle_cycle_idx + 1) % mine.size()
 	var target: CastleEntity = mine[_next_castle_cycle_idx]
 	jump_camera_to(target.position)
@@ -320,14 +358,12 @@ func focus_next_player_castle() -> void:
 
 
 func _finish_left_click_or_box(end_world: Vector2) -> void:
-	var drag_dist := _box_start_world.distance_to(end_world)
-	if drag_dist > 12.0:
+	if _box_start_world.distance_to(end_world) > 12.0:
 		var rect := Rect2(_box_start_world, end_world - _box_start_world).abs()
 		var picked: Array = []
 		for u in GameState.armies:
 			if is_instance_valid(u) and not u.is_dead and u.faction_id == GameState.player_faction_id:
-				if rect.has_point(u.position):
-					picked.append(u)
+				if rect.has_point(u.position): picked.append(u)
 		if not picked.is_empty():
 			GameState.select_armies(picked)
 			AudioManager.play_sfx("order_yes")
@@ -348,59 +384,63 @@ func _finish_left_click_or_box(end_world: Vector2) -> void:
 
 
 func _handle_right_click(world_p: Vector2) -> void:
-	if GameState.selected_armies.is_empty():
-		return
+	if GameState.selected_armies.is_empty(): return
 
 	for u in GameState.armies:
 		if is_instance_valid(u) and not u.is_dead and GameState.are_hostile(GameState.player_faction_id, u.faction_id):
 			if u.contains_world_point(world_p):
 				for my_u: ArmyUnit in GameState.selected_armies:
-					if is_instance_valid(my_u) and not my_u.is_dead:
-						my_u.command_attack_unit(u)
+					if is_instance_valid(my_u) and not my_u.is_dead: my_u.command_attack_unit(u)
 				AudioManager.play_sfx("order_march")
-				_spawn_order_ping(u.position, Color(1.0, 0.35, 0.3))
+				_spawn_order_ping(u.position, Color(0.95, 0.32, 0.24))
+				return
+
+	# 右键敌方独立城门 -> 集火攻城门
+	for g: GateEntity in gates_list:
+		if is_instance_valid(g) and not g.is_breached() and GameState.are_hostile(GameState.player_faction_id, g.get_faction_id()):
+			if g.contains_world_point(world_p):
+				for my_u: ArmyUnit in GameState.selected_armies:
+					if is_instance_valid(my_u) and not my_u.is_dead: my_u.command_siege_gate(g)
+				AudioManager.play_sfx("order_march")
+				_spawn_order_ping(g.position, Color(0.98, 0.50, 0.22))
 				return
 
 	for c in GameState.castles:
 		if is_instance_valid(c) and c.contains_world_point(world_p):
 			for my_u: ArmyUnit in GameState.selected_armies:
 				if is_instance_valid(my_u) and not my_u.is_dead:
-					if c.faction_id == GameState.player_faction_id:
-						my_u.command_enter_castle(c)
-					elif GameState.are_hostile(GameState.player_faction_id, c.faction_id):
-						my_u.command_siege_castle(c)
+					if c.faction_id == GameState.player_faction_id: my_u.command_enter_castle(c)
+					elif GameState.are_hostile(GameState.player_faction_id, c.faction_id): my_u.command_siege_castle(c)
 			AudioManager.play_sfx("order_yes2" if c.faction_id == GameState.player_faction_id else "order_march")
-			var col := Color(0.35, 0.95, 0.55) if c.faction_id == GameState.player_faction_id else Color(1.0, 0.45, 0.25)
-			_spawn_order_ping(c.position, col)
+			_spawn_order_ping(c.position, Color(0.35, 0.92, 0.55) if c.faction_id == GameState.player_faction_id else Color(0.98, 0.45, 0.22))
 			return
 
 	var offsets := _compute_formation_offsets(GameState.selected_armies.size(), GameState.active_formation)
 	for i in range(GameState.selected_armies.size()):
 		var my_u: ArmyUnit = GameState.selected_armies[i]
-		if is_instance_valid(my_u) and not my_u.is_dead:
-			my_u.command_move(world_p + offsets[i])
+		if is_instance_valid(my_u) and not my_u.is_dead: my_u.command_move(world_p + offsets[i])
 	AudioManager.play_sfx("order_yes2")
-	_spawn_order_ping(world_p, Color(0.45, 0.95, 0.55))
+	_spawn_order_ping(world_p, Color(0.88, 0.80, 0.42))
 
 
 func _compute_formation_offsets(count: int, formation: int) -> Array:
 	var result: Array = []
-	var spacing := 38.0
+	var spacing := 42.0
 	for i in range(count):
 		var idx := float(i) - float(count - 1) * 0.5
 		match formation:
-			0: result.append(Vector2(idx * spacing, 0.0))                                  # 橫列
-			1: result.append(Vector2(idx * spacing * 0.8, absf(idx) * spacing * 0.65))     # 錐形
-			2: result.append(Vector2(idx * spacing, -absf(idx) * spacing * 0.5))           # 掩月
-			3:                                                                              # 雙翼
+			0: result.append(Vector2(idx * spacing, 0.0))
+			1: result.append(Vector2(idx * spacing * 0.8, absf(idx) * spacing * 0.65))
+			2: result.append(Vector2(idx * spacing, -absf(idx) * spacing * 0.5))
+			3:
 				var side := -1.0 if i % 2 == 0 else 1.0
 				var rank := floorf(float(i) / 2.0)
 				result.append(Vector2(side * (spacing * 0.7 + rank * spacing * 0.55), rank * spacing * 0.42))
-			4:                                                                              # 方石
+			4:
 				var cols := maxi(2, int(ceil(sqrt(float(count)))))
 				result.append(Vector2((float(i % cols) - float(cols - 1) * 0.5) * spacing, float(i / cols) * spacing))
 			_:
-				result.append(Vector2(cos(float(i) * 1.1) * 28.0, sin(float(i) * 1.1) * 22.0))
+				result.append(Vector2(cos(float(i) * 1.1) * 30.0, sin(float(i) * 1.1) * 24.0))
 	return result
 
 
@@ -413,19 +453,18 @@ func _execute_casting_at(world_p: Vector2) -> void:
 func _spawn_order_ping(pos: Vector2, col: Color) -> void:
 	var fx := SkillEffect.new()
 	entities_root.add_child(fx)
-	fx.setup_ring(pos, 26.0, col, 0.35)
+	fx.setup_ring(pos, 28.0, col, 0.42)
 
 
 func _draw() -> void:
-	# 绘制己方集结军旗
 	if GameState.rally_point != Vector2.ZERO:
 		var rp := GameState.rally_point
-		draw_line(rp, rp + Vector2(0, -34), Color(0.28, 0.18, 0.08), 2.5)
+		draw_line(rp, rp + Vector2(0, -36), Color(0.24, 0.15, 0.08), 2.5)
 		var fcol := GameData.get_faction_color(GameState.player_faction_id)
-		draw_colored_polygon(PackedVector2Array([rp + Vector2(1, -34), rp + Vector2(22, -28), rp + Vector2(1, -20)]), fcol)
-		draw_arc(rp, 10.0, 0.0, TAU, 16, fcol, 1.5)
+		draw_colored_polygon(PackedVector2Array([rp + Vector2(1, -36), rp + Vector2(24, -30), rp + Vector2(1, -21)]), fcol)
+		draw_polyline(PackedVector2Array([rp + Vector2(1, -36), rp + Vector2(24, -30), rp + Vector2(1, -21), rp + Vector2(1, -36)]), Color(0.95, 0.84, 0.45), 1.0)
 
 	if _dragging_box:
 		var rect := Rect2(_box_start_world, _box_end_world - _box_start_world).abs()
-		draw_rect(rect, Color(0.25, 0.95, 0.45, 0.15))
-		draw_rect(rect, Color(0.35, 1.0, 0.50, 0.92), false, 1.5)
+		draw_rect(rect, Color(0.92, 0.82, 0.42, 0.14))
+		draw_rect(rect, Color(0.96, 0.86, 0.48, 0.92), false, 1.8)
