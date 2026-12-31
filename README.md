@@ -60,7 +60,7 @@ winget install --id GodotEngine.GodotEngine --exact
   > 首次打开时 Godot 会自动在本地生成 `game/.godot/` 导入缓存（已写入 `.gitignore`，不要提交）。
 
 ### 4. 多机并发开发规范
-- 按 [docs/PLAN_FULL_PARITY.md](docs/PLAN_FULL_PARITY.md) 的 M1 ~ M6 里程碑与模块边界拆分任务，不同电脑在独立功能分支（如 `feat/m1-pathfinding`、`feat/m2-combat-skills`）开发后合并回 `main`。
+- 按 [docs/PLAN_FULL_PARITY.md](docs/PLAN_FULL_PARITY.md) 的 M1 ~ M6 里程碑与模块边界拆分任务，不同电脑在独立功能分支（如 `feat/m1-pathfinding`、`feat/m2-combat-skills`）开发后合并回 `master`。
 - 严禁引入任何本机绝对路径或仓库外的资源目录依赖；所有新增配置与资源统一归档于 `game/data/`、`game/assets/` 或 `tools/blender/`。
 - 每次提交前建议运行无头脚本检查确保零编译错误：
   ```powershell
