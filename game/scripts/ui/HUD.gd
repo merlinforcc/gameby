@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## 16:9 现代高清国风宣纸雕木卷轴 HUD（彻底告别 800x600 旧图糊字与简笔画）
 
+const AAA_VIGNETTE := preload("res://assets/shaders/aaa_vignette.gdshader")
 enum RightTab { CASTLE, BATTLE, DIPLOMACY, SYSTEM }
 enum CastleSubTab { POLITIC, MILITARY, PRISON }
 
@@ -165,6 +166,15 @@ func _build_ui() -> void:
 		root.theme = th
 	add_child(root)
 
+	# 顶部状态栏（极简通透黑漆描金条）
+	var _vig := ColorRect.new()
+	_vig.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_vig.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vmat := ShaderMaterial.new()
+	vmat.shader = AAA_VIGNETTE
+	_vig.material = vmat
+	root.add_child(_vig)
+
 	# ==================== 1. 顶部国风卷轴状态栏 (通栏 h=46) ====================
 	var top_bar := PanelContainer.new()
 	top_bar.anchor_left = 0.0
@@ -228,12 +238,25 @@ func _build_ui() -> void:
 	)
 	thbox.add_child(b_ov_g)
 
+	# 浮动半透明水墨战报横幅（位于顶栏下方左侧，不挤占顶部资源栏！）
+	var toast_bg := PanelContainer.new()
+	toast_bg.anchor_left = 0.0
+	toast_bg.anchor_top = 0.0
+	toast_bg.offset_left = 14
+	toast_bg.offset_top = WorldMap.TOP_BAR_HEIGHT + 8
+	toast_bg.offset_right = 620
+	toast_bg.offset_bottom = WorldMap.TOP_BAR_HEIGHT + 36
+	toast_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast_bg.add_theme_stylebox_override("panel", _panel_style(Color(0.08, 0.06, 0.05, 0.72), Color(0.76, 0.62, 0.34, 0.55), 4))
+	root.add_child(toast_bg)
+
 	_msg_lbl = Label.new()
 	_msg_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_msg_lbl.clip_text = true
-	_msg_lbl.add_theme_font_size_override("font_size", 13)
+	_msg_lbl.add_theme_font_size_override("font_size", 12)
 	_msg_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.58))
-	thbox.add_child(_msg_lbl)
+	_msg_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast_bg.add_child(_msg_lbl)
 
 	# ==================== 2. 右侧雕木宣纸侧栏 (w=316, 通高) ====================
 	var side_panel := PanelContainer.new()

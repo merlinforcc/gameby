@@ -14,7 +14,8 @@ var _era_buttons: Array = []
 var _fac_v: VBoxContainer
 var _faction_buttons: Dictionary = {}
 var _diff_buttons: Array = []
-var _era_map_tex: TextureRect
+var _era_map_canvas: Control
+var _era_map_bg: Texture2D = null
 var _era_desc_lbl: Label
 var _leader_portrait: TextureRect
 var _leader_name_lbl: Label
@@ -30,6 +31,8 @@ func _ready() -> void:
 		th.default_font_size = 15
 		theme = th
 	AudioManager.play_bgm("bgm_menu")
+	if ResourceLoader.exists("res://assets/hd/terrain/minimap_aaa.png"):
+		_era_map_bg = load("res://assets/hd/terrain/minimap_aaa.png")
 	_build_background()
 	_build_main_page()
 	_build_select_page()
@@ -234,16 +237,17 @@ func _build_select_page() -> void:
 	_fac_v.add_theme_constant_override("separation", 7)
 	mid_h.add_child(_fac_v)
 
-	# 中间：当前时期九州形势地图
+	# 中间：AAA 高清九州战略沙盘（实绘羊皮纸青绿山水 + 当前时期全部38城实时势力徽点与脉冲高亮）
 	var map_frame := PanelContainer.new()
 	map_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	map_frame.add_theme_stylebox_override("panel", _make_scroll_panel(Color(0.08, 0.07, 0.05, 0.9), Color(0.68, 0.55, 0.30)))
+	map_frame.add_theme_stylebox_override("panel", _make_scroll_panel(Color(0.08, 0.07, 0.05, 0.94), Color(0.76, 0.62, 0.32)))
 	mid_h.add_child(map_frame)
 
-	_era_map_tex = TextureRect.new()
-	_era_map_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_era_map_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	map_frame.add_child(_era_map_tex)
+	_era_map_canvas = Control.new()
+	_era_map_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_era_map_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_era_map_canvas.draw.connect(_draw_era_strategic_map)
+	map_frame.add_child(_era_map_canvas)
 
 	# 右列：高清君主立绘与势力详情
 	var right_p := PanelContainer.new()
@@ -388,9 +392,8 @@ func _refresh_select() -> void:
 	for i in range(_era_buttons.size()):
 		(_era_buttons[i] as Button).button_pressed = (i == _selected_era_idx)
 	_era_desc_lbl.text = str(sc.get("desc", ""))
-	var mp := str(sc.get("era_map", "res://assets/sgby/menus/bigmap01.png"))
-	if ResourceLoader.exists(mp):
-		_era_map_tex.texture = load(mp)
+	if _era_map_canvas != null:
+		_era_map_canvas.queue_redraw()
 
 	var playable: Array = sc.get("playable_factions", [1, 2, 3, 4, 5, 6, 7])
 	if _selected_faction not in playable and not playable.is_empty():
@@ -433,3 +436,47 @@ func _refresh_select() -> void:
 		str(sc.get("name", "")), c_names.size(), "、".join(c_names), g_cnt,
 		int(g.get("force", 80)), int(g.get("intellect", 80)), int(g.get("leadership", 85))
 	]
+
+
+func _draw_era_strategic_map() -> void:
+	if _era_map_canvas == null:
+		return
+	var sz := _era_map_canvas.size
+	if sz.x < 40.0 or sz.y < 40.0:
+		return
+	var aspect := GameData.WORLD_WIDTH / GameData.WORLD_HEIGHT
+	var draw_h := sz.y
+	var draw_w := draw_h * aspect
+	if draw_w > sz.x:
+		draw_w = sz.x
+		draw_h = draw_w / aspect
+	var rect := Rect2((sz.x - draw_w) * 0.5, (sz.y - draw_h) * 0.5, draw_w, draw_h)
+	if _era_map_bg != null:
+		_era_map_canvas.draw_texture_rect(_era_map_bg, rect, false)
+	_era_map_canvas.draw_rect(rect, Color(0.84, 0.70, 0.36, 0.92), false, 2.0)
+
+	var sc := _get_current_scenario()
+	var owners: Dictionary = {}
+	for item in sc.get("castle_setups", []):
+		owners[int(item.get("castle_id", 0))] = int(item.get("faction_id", 0))
+
+	var font: Font = GameData.ui_font if GameData.ui_font != null else ThemeDB.fallback_font
+	for cid in GameData.castles_by_id.keys():
+		var c: Dictionary = GameData.castles_by_id[cid]
+		if not bool(c.get("has_valid_pos", false)): continue
+		var wpos := GameData.castle_coords_to_world(int(c["map_x"]), int(c["map_y"]))
+		var px := rect.position.x + (wpos.x / GameData.WORLD_WIDTH) * rect.size.x
+		var py := rect.position.y + (wpos.y / GameData.WORLD_HEIGHT) * rect.size.y
+		var fid: int = int(owners.get(int(cid), 0))
+		var col := GameData.get_faction_color(fid)
+		var is_sel := (fid == _selected_faction)
+		var r := 6.5 if is_sel else (4.8 if fid > 0 else 3.2)
+		if is_sel:
+			_era_map_canvas.draw_circle(Vector2(px, py), 13.0, Color(col.r, col.g, col.b, 0.35))
+			_era_map_canvas.draw_arc(Vector2(px, py), 11.0, 0.0, TAU, 20, Color(1.0, 0.90, 0.44, 0.95), 1.8)
+		_era_map_canvas.draw_circle(Vector2(px, py), r + 1.5, Color(0.06, 0.04, 0.03, 0.92))
+		_era_map_canvas.draw_circle(Vector2(px, py), r, col.lightened(0.22 if is_sel else 0.10))
+		if is_sel or int(c.get("scale", 1)) >= 4:
+			var cname := str(c["name"])
+			_era_map_canvas.draw_string_outline(font, Vector2(px + 8, py + 4), cname, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 3, Color(0.05, 0.04, 0.03, 0.95))
+			_era_map_canvas.draw_string(font, Vector2(px + 8, py + 4), cname, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1.0, 0.94, 0.62) if is_sel else Color(0.90, 0.86, 0.76))

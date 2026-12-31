@@ -202,12 +202,30 @@ func _refresh_fortress_sprite() -> void:
 		_fortress_sprite.scale = Vector2(art_scale, art_scale)
 		_fortress_sprite.position = Vector2(-cx * art_scale, -cy * art_scale)
 	if _ground_rect != null:
-		var gw := display_width * 1.06
-		var gh := display_width * 0.78
+		var gw := display_width * 1.04
+		var gh := display_width * 0.74
 		_ground_rect.size = Vector2(gw, gh)
-		_ground_rect.position = Vector2(-gw * 0.5, -gh * 0.5 + 8.0)
+		_ground_rect.position = Vector2(-gw * 0.5, -gh * 0.5 + 10.0)
 		if _ground_rect.material is ShaderMaterial:
-			(_ground_rect.material as ShaderMaterial).set_shader_parameter("seed", float(castle_id) * 1.37)
+			var gm := _ground_rect.material as ShaderMaterial
+			gm.set_shader_parameter("seed", float(castle_id) * 1.37)
+			# 依城池所在纬度与地理区自动匹配地面底色（北国雪原 / 西北黄土 / 江南深绿 / 中原暖草）
+			if position.y < 2100.0:
+				gm.set_shader_parameter("dirt_a", Color(0.76, 0.78, 0.80))
+				gm.set_shader_parameter("dirt_b", Color(0.62, 0.65, 0.68))
+				gm.set_shader_parameter("grass_tint", Color(0.80, 0.82, 0.84))
+			elif position.x < 2800.0 and position.y < 6000.0:
+				gm.set_shader_parameter("dirt_a", Color(0.56, 0.45, 0.30))
+				gm.set_shader_parameter("dirt_b", Color(0.45, 0.36, 0.24))
+				gm.set_shader_parameter("grass_tint", Color(0.54, 0.44, 0.29))
+			elif position.y > 6000.0:
+				gm.set_shader_parameter("dirt_a", Color(0.42, 0.39, 0.27))
+				gm.set_shader_parameter("dirt_b", Color(0.32, 0.32, 0.21))
+				gm.set_shader_parameter("grass_tint", Color(0.28, 0.38, 0.22))
+			else:
+				gm.set_shader_parameter("dirt_a", Color(0.49, 0.43, 0.29))
+				gm.set_shader_parameter("dirt_b", Color(0.38, 0.35, 0.23))
+				gm.set_shader_parameter("grass_tint", Color(0.41, 0.43, 0.24))
 	if _ring_rect != null:
 		var rw := maxf(170.0, palace_local_size.x + 56.0)
 		var rh := maxf(122.0, palace_local_size.y + 42.0)
@@ -694,50 +712,69 @@ func deserialize(d: Dictionary) -> void:
 func _draw() -> void:
 	var fcol := GameData.get_faction_color(faction_id)
 	var p := palace_local_pos
+	var font: Font = GameData.ui_font if GameData.ui_font != null else ThemeDB.fallback_font
 	if _hit_flash > 0.05:
 		draw_circle(p, 56.0, Color(0.95, 0.32, 0.12, _hit_flash * 0.32))
 
-	# 主殿顶飘扬古风锦旗（带鎏金枪尖与流苏）
+	# 攻城战火与滚滚烽烟（城防受损低于 75% 时主殿升起黑烟与火光）
+	if castle_hp < max_castle_hp * 0.75:
+		var dmg_r := 1.0 - (castle_hp / maxf(1.0, max_castle_hp))
+		for k in range(3):
+			var ph := fmod(_flag_wave * 0.45 + float(k) * 0.33, 1.0)
+			var sp_pos := p + Vector2(sin(_flag_wave + float(k) * 2.1) * 16.0 - 10.0 + float(k) * 12.0, -16.0 - ph * 76.0)
+			draw_circle(sp_pos, 9.0 + ph * 14.0, Color(0.14, 0.12, 0.10, (1.0 - ph) * 0.45 * dmg_r))
+		draw_circle(p + Vector2(-6, -12), 7.0 + sin(_flag_wave * 3.0) * 2.5, Color(1.0, 0.46, 0.12, 0.55 * dmg_r))
+
+	# 丝绸质感飘扬帅旗（多段正弦绸布波纹 + 鎏金穗边 + 烫金姓氏帅字！）
 	var px := p.x + 14.0
 	var pbot := p.y - 16.0
-	var ptop := p.y - 76.0
-	var wv := sin(_flag_wave) * 3.0
-	draw_line(Vector2(px, pbot), Vector2(px, ptop), Color(0.24, 0.15, 0.08), 2.6)
-	draw_circle(Vector2(px, ptop - 2), 2.8, Color(0.95, 0.80, 0.35))
-	var fpts := PackedVector2Array([
-		Vector2(px + 1, ptop),
-		Vector2(px + 34, ptop + 4 + wv),
-		Vector2(px + 28, ptop + 15 + wv * 0.6),
-		Vector2(px + 1, ptop + 19),
-	])
-	draw_colored_polygon(fpts, fcol)
-	draw_polyline(fpts, Color(0.94, 0.82, 0.44, 0.92), 1.3)
+	var ptop := p.y - 84.0
+	draw_line(Vector2(px + 2, pbot), Vector2(px + 2, ptop + 2), Color(0.05, 0.04, 0.03, 0.45), 3.0)
+	draw_line(Vector2(px, pbot), Vector2(px, ptop), Color(0.28, 0.18, 0.09), 2.8)
+	draw_circle(Vector2(px, ptop - 3), 3.2, Color(0.96, 0.80, 0.32))
+	var b_pts := PackedVector2Array()
+	var segs := 6
+	var fw := 38.0
+	var fh := 24.0
+	for i in range(segs + 1):
+		var u := float(i) / float(segs)
+		var wy := sin(_flag_wave * 1.4 - u * 3.2) * (4.5 * u)
+		b_pts.append(Vector2(px + 1.0 + u * fw, ptop + wy))
+	for i in range(segs, -1, -1):
+		var u := float(i) / float(segs)
+		var wy := sin(_flag_wave * 1.4 - u * 3.2) * (4.5 * u)
+		b_pts.append(Vector2(px + 1.0 + u * fw, ptop + fh + wy * 0.9))
+	draw_colored_polygon(b_pts, fcol)
+	draw_polyline(b_pts, Color(0.96, 0.83, 0.42, 0.95), 1.4, true)
+	# 旗面烫金帅字（劉/曹/孫/袁/呂/表/馬/董）
+	var ch := GameData.get_faction_banner_char(faction_id)
+	var mid_wy := sin(_flag_wave * 1.4 - 1.2) * 1.6
+	draw_string_outline(font, Vector2(px + 11, ptop + 17 + mid_wy), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 3, Color(0.08, 0.05, 0.03, 0.9))
+	draw_string(font, Vector2(px + 11, ptop + 17 + mid_wy), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1.0, 0.94, 0.66))
 
-	# 细琢青铜边框城防进度条（仅在受损或被选中时显示，保持地图清爽如画！）
+	# 细琢青铜边框城防条（仅在受损或被选中时显示）
 	if _is_selected or castle_hp < max_castle_hp:
-		var bw := 86.0
-		var by := p.y - 92.0
-		draw_rect(Rect2(p.x - bw * 0.5 - 2, by - 2, bw + 4, 10), Color(0.12, 0.09, 0.06, 0.90))
-		draw_rect(Rect2(p.x - bw * 0.5, by, bw * clampf(castle_hp / maxf(1.0, max_castle_hp), 0.0, 1.0), 6), fcol.lightened(0.18))
-		draw_rect(Rect2(p.x - bw * 0.5 - 2, by - 2, bw + 4, 10), Color(0.82, 0.68, 0.36, 0.92), false, 1.2)
+		var bw := 90.0
+		var by := p.y - 98.0
+		draw_rect(Rect2(p.x - bw * 0.5 - 2, by - 2, bw + 4, 9), Color(0.09, 0.07, 0.05, 0.90))
+		draw_rect(Rect2(p.x - bw * 0.5, by, bw * clampf(castle_hp / maxf(1.0, max_castle_hp), 0.0, 1.0), 5), fcol.lightened(0.24))
+		draw_rect(Rect2(p.x - bw * 0.5 - 2, by - 2, bw + 4, 9), Color(0.86, 0.72, 0.38, 0.95), false, 1.2)
 
-	# 精致雕木古卷轴城名匾额（置于主殿台阶下方，让出左侧与下方大片校场空地给军队列阵！）
-	var font: Font = GameData.ui_font if GameData.ui_font != null else ThemeDB.fallback_font
+	# 雕木鎏金古卷轴城名匾额
 	var title := "%s  %d將" % [castle_name, garrison_generals.size()]
 	var tsz := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 14)
-	var pad_l := 24.0
-	var pad_r := 11.0
+	var pad_l := 26.0
+	var pad_r := 12.0
 	var rw := tsz.x + pad_l + pad_r
-	var rh := 24.0
+	var rh := 25.0
 	var rx := p.x - rw * 0.5
 	var ry := p.y + maxf(46.0, palace_local_size.y * 0.46)
-	# 投影 + 卷轴木轴头 + 宣纸暗木底
-	draw_rect(Rect2(rx + 2, ry + 2, rw, rh), Color(0.04, 0.03, 0.02, 0.55))
-	draw_rect(Rect2(rx - 4, ry - 2, 4, rh + 4), Color(0.76, 0.60, 0.30))
-	draw_rect(Rect2(rx + rw, ry - 2, 4, rh + 4), Color(0.76, 0.60, 0.30))
-	draw_rect(Rect2(rx, ry, rw, rh), Color(0.14, 0.11, 0.08, 0.93))
-	draw_rect(Rect2(rx, ry, rw, rh), Color(0.82, 0.68, 0.36, 0.95), false, 1.4)
-	# 左侧势力朱砂印章小方
-	draw_rect(Rect2(rx + 5, ry + 4.5, 14, 15), fcol)
-	draw_rect(Rect2(rx + 5, ry + 4.5, 14, 15), Color(0.95, 0.85, 0.55, 0.85), false, 1.0)
-	draw_string(font, Vector2(rx + pad_l, ry + 16.5), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.98, 0.94, 0.82))
+	draw_rect(Rect2(rx + 2, ry + 3, rw, rh), Color(0.03, 0.02, 0.02, 0.58))
+	draw_rect(Rect2(rx - 4, ry - 2, 4, rh + 4), Color(0.82, 0.66, 0.32))
+	draw_rect(Rect2(rx + rw, ry - 2, 4, rh + 4), Color(0.82, 0.66, 0.32))
+	draw_rect(Rect2(rx, ry, rw, rh), Color(0.11, 0.09, 0.07, 0.93))
+	draw_rect(Rect2(rx, ry, rw, rh), Color(0.84, 0.70, 0.38, 0.95), false, 1.4)
+	draw_rect(Rect2(rx + 5, ry + 4.5, 16, 16), fcol)
+	draw_rect(Rect2(rx + 5, ry + 4.5, 16, 16), Color(0.96, 0.86, 0.52, 0.9), false, 1.0)
+	draw_string(font, Vector2(rx + 7.5, ry + 16.5), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1.0, 0.95, 0.76))
+	draw_string(font, Vector2(rx + pad_l, ry + 17.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.99, 0.95, 0.84))

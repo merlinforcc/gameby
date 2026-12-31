@@ -44,6 +44,11 @@ const FACTION_PALETTE_CN := {
 	8: Color(0.36, 0.14, 0.18),  # 董卓・玄絳紫黑
 }
 
+# 势力帅旗单字徽记
+const FACTION_BANNER_CHAR := {
+	0: "野", 1: "劉", 2: "曹", 3: "孫", 4: "袁", 5: "呂", 6: "表", 7: "馬", 8: "董",
+}
+
 const SKILL_KEY_TO_MAGIC_ID := {
 	"fire_1": 0, "fire_2": 1, "fire_3": 2,
 	"rock_1": 3, "rock_2": 4, "rock_3": 5,
@@ -156,6 +161,10 @@ func get_faction_name(faction_id: int) -> String:
 	return str(f.get("name", "在野"))
 
 
+func get_faction_banner_char(faction_id: int) -> String:
+	return str(FACTION_BANNER_CHAR.get(faction_id, "漢"))
+
+
 func get_soldier(soldier_id: int) -> Dictionary:
 	if soldiers_by_id.has(soldier_id):
 		return soldiers_by_id[soldier_id]
@@ -203,11 +212,13 @@ func get_castle_texture(scale_level: int) -> Texture2D:
 
 func get_hd_unit_texture(archetype: String) -> Texture2D:
 	var key := archetype
-	if key not in ["ship", "cavalry", "infantry", "spearman", "archer", "strategist", "catapult"]:
+	if key == "ship": key = "warship"
+	elif key == "navy": key = "spearman"
+	if key not in ["warship", "barge", "cavalry", "infantry", "spearman", "archer", "strategist", "catapult"]:
 		key = "infantry"
 	if _hd_unit_cache.has(key):
 		return _hd_unit_cache[key]
-	var path := "res://assets/hd/sprites/hd_unit_%s.png" % key
+	var path := "res://assets/hd/units/unit_%s.png" % key
 	var tex: Texture2D = load(path) if ResourceLoader.exists(path) else null
 	_hd_unit_cache[key] = tex
 	return tex

@@ -89,8 +89,14 @@ var _water_ripple: float = 0.0
 
 @onready var sprite: Sprite2D = $Sprite2D
 var _ring_rect: ColorRect = null
+var _retinue_root: Node2D = null
+var _escort_sprites: Array[Sprite2D] = []
+var _facing_dir: Vector2 = Vector2(1.0, 0.3)
+var _banner_wave: float = 0.0
+var _base_lead_scale: float = 0.32
+var _base_lead_y: float = -24.0
 
-const CLICK_RADIUS := 26.0
+const CLICK_RADIUS := 32.0
 
 
 func setup(p_faction: int, g_rec: Dictionary, origin_castle: CastleEntity) -> void:
@@ -142,47 +148,109 @@ func setup(p_faction: int, g_rec: Dictionary, origin_castle: CastleEntity) -> vo
 
 func _ready() -> void:
 	z_index = 30
+	_banner_wave = randf() * TAU
 	_ring_rect = ColorRect.new()
-	_ring_rect.size = Vector2(56, 42)
-	_ring_rect.position = Vector2(-28, -14)
+	_ring_rect.size = Vector2(82, 54)
+	_ring_rect.position = Vector2(-41, -18)
 	_ring_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var rmat := ShaderMaterial.new()
 	rmat.shader = RING_SHADER
-	rmat.set_shader_parameter("ring_color", Color(0.45, 0.96, 0.58, 0.92))
+	rmat.set_shader_parameter("ring_color", Color(0.96, 0.84, 0.42, 0.90))
 	_ring_rect.material = rmat
 	_ring_rect.visible = _is_selected
 	add_child(_ring_rect)
+
+	_retinue_root = Node2D.new()
+	_retinue_root.z_index = -1
+	add_child(_retinue_root)
+	for _i in range(4):
+		var es := Sprite2D.new()
+		es.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_retinue_root.add_child(es)
+		_escort_sprites.append(es)
+
 	_apply_current_appearance()
 
 
 func _apply_current_appearance() -> void:
 	if not is_node_ready():
 		return
-	var tex: Texture2D = GameData.get_hd_unit_texture("ship" if on_water else archetype)
+	var tex: Texture2D = GameData.get_hd_unit_texture("warship" if on_water else archetype)
 	if tex != null:
 		sprite.texture = tex
-		sprite.hframes = 4
-		sprite.vframes = 8
-		sprite.scale = Vector2(0.58, 0.58) if on_water else Vector2(0.50, 0.50)
-		sprite.position = Vector2(0, -22)
+		sprite.hframes = 1
+		sprite.vframes = 1
+		sprite.frame = 0
+		sprite.material = null
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://assets/shaders/faction_tint.gdshader")
-	mat.set_shader_parameter("faction_color", GameData.get_faction_color(faction_id))
-	mat.set_shader_parameter("flash_amount", 0.0)
-	sprite.material = mat
-	sprite.frame = _dir8 * 4 + (_anim_frame % 4)
+		if on_water:
+			_base_lead_scale = 0.36
+			_base_lead_y = -24.0
+		elif archetype == "cavalry":
+			_base_lead_scale = 0.33
+			_base_lead_y = -28.0
+		elif archetype == "catapult":
+			_base_lead_scale = 0.32
+			_base_lead_y = -24.0
+		else:
+			_base_lead_scale = 0.28
+			_base_lead_y = -24.0
+		sprite.scale = Vector2(_base_lead_scale, _base_lead_scale)
+		sprite.position = Vector2(0, _base_lead_y)
+		sprite.modulate = Color(0.56, 0.57, 0.60, 0.90) if state == State.CAPTURED else Color(1.0, 1.0, 1.0, 1.0)
+
+	# 随军亲卫小队贴图（非楼船、非投石车、非俘虏时展示多人军阵！）
+	var escort_arch := archetype
+	if escort_arch == "strategist": escort_arch = "infantry"
+	var escort_tex: Texture2D = GameData.get_hd_unit_texture(escort_arch)
+	var show_escorts := (not on_water) and (archetype != "catapult") and (state != State.CAPTURED) and (escort_tex != null)
+	var esc_scale := _base_lead_scale * 0.74
+	for es in _escort_sprites:
+		es.texture = escort_tex
+		es.scale = Vector2(esc_scale, esc_scale)
+		es.visible = show_escorts
+	_update_retinue_layout(0.0)
 	queue_redraw()
+
+
+func _update_retinue_layout(stride_phase: float) -> void:
+	if _escort_sprites.is_empty():
+		return
+	var show_escorts := (not on_water) and (archetype != "catapult") and (state != State.CAPTURED)
+	var vis_cnt := clampi(int(ceil(4.0 * float(troops) / float(maxi(1, max_troops)))), 0, 4) if show_escorts else 0
+	var form := GameState.active_formation if faction_id == GameState.player_faction_id else 0
+	var offsets: Array[Vector2] = []
+	match form:
+		1:  # 锥形突击阵
+			offsets = [Vector2(-19, -9), Vector2(19, -9), Vector2(-30, 4), Vector2(30, 4)]
+		2:  # 掩月弧阵
+			offsets = [Vector2(-21, -10), Vector2(21, -10), Vector2(-28, 9), Vector2(28, 9)]
+		3:  # 双翼突阵
+			offsets = [Vector2(-25, -7), Vector2(25, -7), Vector2(-27, 10), Vector2(27, 10)]
+		4:  # 方石铁壁阵
+			offsets = [Vector2(-18, -11), Vector2(18, -11), Vector2(-18, 9), Vector2(18, 9)]
+		_:  # 横列稳阵
+			offsets = [Vector2(-21, -5), Vector2(21, -5), Vector2(-33, 6), Vector2(33, 6)]
+	var flip_x := _facing_dir.x < -0.05
+	for i in range(_escort_sprites.size()):
+		var es := _escort_sprites[i]
+		es.visible = (i < vis_cnt)
+		if es.visible:
+			var hop := absf(sin(stride_phase + float(i) * 1.15)) * 3.2
+			es.position = offsets[i] + Vector2(0, _base_lead_y * 0.72 - hop)
+			es.flip_h = flip_x
+			es.modulate = Color(0.92, 0.91, 0.88, 0.96)
 
 
 func _process(delta: float) -> void:
 	if is_dead:
 		return
 
+	_banner_wave += delta * 3.8
 	if _hit_flash > 0.0:
 		_hit_flash = maxf(0.0, _hit_flash - delta * 5.0)
-		if sprite.material is ShaderMaterial:
-			(sprite.material as ShaderMaterial).set_shader_parameter("flash_amount", _hit_flash)
+		var base_c := Color(0.56, 0.57, 0.60, 0.90) if state == State.CAPTURED else Color(1.0, 1.0, 1.0, 1.0)
+		sprite.modulate = base_c.lerp(Color(1.4, 0.72, 0.62, 1.0), _hit_flash)
 
 	if GameState.paused or GameState.is_game_over:
 		return
@@ -377,8 +445,8 @@ func _apply_soft_separation(dt: float) -> void:
 		if other == self or not is_instance_valid(other) or other.is_dead: continue
 		var diff: Vector2 = position - other.position
 		var d := diff.length()
-		if d > 0.1 and d < 44.0:
-			var push := (diff / d) * (44.0 - d) * minf(1.0, dt * 3.8)
+		if d > 0.1 and d < 66.0:
+			var push := (diff / d) * (66.0 - d) * minf(1.0, dt * 3.8)
 			var cand := position + push
 			if NavSystem.get_cell_type(NavSystem.world_to_cell(cand).x, NavSystem.world_to_cell(cand).y) != NavSystem.CELL_WALL:
 				position = cand
@@ -386,22 +454,30 @@ func _apply_soft_separation(dt: float) -> void:
 
 func _update_facing(dir: Vector2) -> void:
 	if dir.length_squared() < 0.001: return
-	# Blender 8行顺时针: 0=S, 1=SW, 2=W, 3=NW, 4=N, 5=NE, 6=E, 7=SE
+	_facing_dir = dir.normalized()
 	var ang := atan2(-dir.x, dir.y)
 	if ang < 0.0: ang += TAU
 	_dir8 = int(round(ang / (TAU / 8.0))) % 8
-	sprite.frame = _dir8 * 4 + (_anim_frame % 4)
+	if sprite != null:
+		sprite.flip_h = (_facing_dir.x < -0.05)
 
 
 func _step_animation(dt: float, active: bool) -> void:
 	if active:
-		_anim_timer += dt * 7.5
-		if _anim_timer >= 1.0:
-			_anim_timer -= 1.0
-			_anim_frame = (_anim_frame + 1) % 4
+		_anim_timer += dt * 7.2
 	else:
-		_anim_frame = 0
-	sprite.frame = _dir8 * 4 + _anim_frame
+		_anim_timer = lerpf(_anim_timer, round(_anim_timer / PI) * PI, minf(1.0, dt * 8.0))
+	if sprite != null:
+		var stride_hop := absf(sin(_anim_timer)) * (4.2 if active and not on_water else (2.2 if on_water else 0.0))
+		var lunge := Vector2.ZERO
+		if _attack_anim_timer > 0.0:
+			var lp := sin((_attack_anim_timer / 0.55) * PI)
+			lunge = _facing_dir * (10.0 * lp)
+			sprite.rotation = (0.14 if _facing_dir.x >= 0.0 else -0.14) * lp
+		else:
+			sprite.rotation = sin(_anim_timer) * (0.045 if active else 0.0)
+		sprite.position = Vector2(lunge.x, _base_lead_y - stride_hop + lunge.y * 0.5)
+	_update_retinue_layout(_anim_timer if active else 0.0)
 
 
 func _scan_for_enemies() -> void:
@@ -886,49 +962,68 @@ func serialize() -> Dictionary:
 
 func _draw() -> void:
 	var fcol := GameData.get_faction_color(faction_id)
+	var font: Font = GameData.ui_font if GameData.ui_font != null else ThemeDB.fallback_font
 
 	# 选中部队时绘制淡金水墨 A* 行军路线引导线
 	if _is_selected and _path_idx < _path_points.size():
 		var prev := Vector2.ZERO
 		for i in range(_path_idx, _path_points.size()):
 			var rel := _path_points[i] - position
-			draw_line(prev, rel, Color(0.95, 0.85, 0.42, 0.55), 1.8, true)
+			draw_line(prev, rel, Color(0.96, 0.86, 0.44, 0.62), 2.0, true)
 			prev = rel
-		draw_circle(prev, 4.0, Color(0.95, 0.85, 0.42, 0.78))
+		draw_circle(prev, 4.5, Color(0.96, 0.86, 0.44, 0.85))
 
-	# 柔和落地墨影 或 入水涟漪光环
+	# 柔和落地椭圆墨影 或 战船破浪白沫航迹
 	if on_water:
-		var r1 := 18.0 + fmod(_water_ripple * 8.0, 14.0)
-		var a1 := 1.0 - (r1 - 18.0) / 14.0
-		draw_arc(Vector2(0, 6), r1, 0.0, TAU, 24, Color(0.86, 0.94, 0.98, a1 * 0.65), 1.8)
+		var r1 := 24.0 + fmod(_water_ripple * 9.0, 18.0)
+		var a1 := 1.0 - (r1 - 24.0) / 18.0
+		draw_set_transform(Vector2(0, 8), 0.0, Vector2(1.15, 0.52))
+		draw_arc(Vector2.ZERO, r1, 0.0, TAU, 28, Color(0.88, 0.96, 0.99, a1 * 0.68), 2.0)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
-		draw_set_transform(Vector2(0, 6), 0.0, Vector2(1.0, 0.5))
-		draw_circle(Vector2.ZERO, 17.0, Color(0.06, 0.07, 0.05, 0.36))
+		draw_set_transform(Vector2(0, 7), 0.0, Vector2(1.0, 0.44))
+		draw_circle(Vector2.ZERO, 34.0 if archetype != "catapult" else 30.0, Color(0.04, 0.05, 0.03, 0.30))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	if confused_timer > 0.0:
-		draw_arc(Vector2(0, -34), 10.0, 0.0, TAU, 16, Color(0.85, 0.35, 1.0, 0.9), 2.0)
+		draw_arc(Vector2(0, -56), 11.0, 0.0, TAU, 16, Color(0.85, 0.35, 1.0, 0.9), 2.0)
 
-	# 细琢青铜边框血条与技力条
-	var bw := 38.0
-	var by := -48.0
-	draw_rect(Rect2(-bw * 0.5 - 1, by - 1, bw + 2, 8), Color(0.10, 0.08, 0.06, 0.88))
-	draw_rect(Rect2(-bw * 0.5, by, bw * clampf(hp / maxf(1.0, max_hp), 0.0, 1.0), 4), fcol.lightened(0.22))
-	if not is_squad:
-		draw_rect(Rect2(-bw * 0.5, by + 4, bw * clampf(mp / maxf(1.0, max_mp), 0.0, 1.0), 2), Color(0.32, 0.72, 0.96))
-	draw_rect(Rect2(-bw * 0.5 - 1, by - 1, bw + 2, 8), Color(0.76, 0.62, 0.32, 0.8), false, 1.0)
+	# 军阵飘扬丝绸小帅旗（无失真辨识敌我势力，保留精绘原画盔甲质感！）
+	if state != State.CAPTURED:
+		var fx := 18.0 if _facing_dir.x >= 0.0 else -20.0
+		var ftop := -68.0
+		var wv := sin(_banner_wave) * 2.2
+		draw_line(Vector2(fx, -28), Vector2(fx, ftop), Color(0.24, 0.16, 0.09), 1.8)
+		draw_circle(Vector2(fx, ftop - 1.5), 2.0, Color(0.96, 0.80, 0.32))
+		var bpts := PackedVector2Array([
+			Vector2(fx + 1, ftop),
+			Vector2(fx + 20, ftop + 2 + wv),
+			Vector2(fx + 17, ftop + 13 + wv * 0.7),
+			Vector2(fx + 1, ftop + 14),
+		])
+		draw_colored_polygon(bpts, fcol)
+		draw_polyline(bpts, Color(0.96, 0.84, 0.44, 0.9), 1.0)
+		draw_string(font, Vector2(fx + 4.5, ftop + 11.5 + wv * 0.3), GameData.get_faction_banner_char(faction_id), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(1.0, 0.96, 0.76))
 
-	# 精致名牌（含水战楼船与俘虏押解标识）
-	var font: Font = GameData.ui_font if GameData.ui_font != null else ThemeDB.fallback_font
+	# 极简黑漆描金名牌 + 一体化纤细血条/技力条（告别丑陋悬空方块血条！）
 	var text := ""
 	if state == State.CAPTURED:
 		text = "[俘] %s" % general_name
 	elif on_water:
-		text = "%s[船] %d" % [general_name, troops]
+		text = "%s[樓船] %d" % [general_name, troops]
 	else:
-		text = "%s %d" % [general_name, troops]
+		text = "%s  %d" % [general_name, troops]
 	var tsz := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11)
-	var bg_r := Rect2(-tsz.x * 0.5 - 5, 12, tsz.x + 10, 16)
-	draw_rect(bg_r, Color(0.16, 0.14, 0.14, 0.85) if state == State.CAPTURED else Color(0.10, 0.08, 0.06, 0.78))
-	draw_rect(bg_r, Color(0.65, 0.65, 0.68) if state == State.CAPTURED else fcol.lightened(0.1), false, 1.0)
-	draw_string(font, Vector2(-tsz.x * 0.5, 24), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.78, 0.78, 0.82) if state == State.CAPTURED else Color(0.99, 0.96, 0.86))
+	var pw := maxf(54.0, tsz.x + 14.0)
+	var px0 := -pw * 0.5
+	var py0 := 14.0
+	draw_rect(Rect2(px0 + 1, py0 + 2, pw, 20), Color(0.03, 0.02, 0.02, 0.45))
+	draw_rect(Rect2(px0, py0, pw, 20), Color(0.10, 0.08, 0.06, 0.84))
+	draw_rect(Rect2(px0, py0, pw, 20), Color(0.60, 0.60, 0.64) if state == State.CAPTURED else Color(0.80, 0.66, 0.36, 0.88), false, 1.0)
+	draw_string(font, Vector2(-tsz.x * 0.5, py0 + 12.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.76, 0.76, 0.80) if state == State.CAPTURED else Color(0.99, 0.95, 0.84))
+	# 底部纤细一体血条与蓝条
+	var bar_w := pw - 6.0
+	draw_rect(Rect2(px0 + 3, py0 + 15, bar_w, 3), Color(0.18, 0.08, 0.06))
+	draw_rect(Rect2(px0 + 3, py0 + 15, bar_w * clampf(hp / maxf(1.0, max_hp), 0.0, 1.0), 3), fcol.lightened(0.28))
+	if not is_squad:
+		draw_rect(Rect2(px0 + 3, py0 + 18, bar_w * clampf(mp / maxf(1.0, max_mp), 0.0, 1.0), 1.5), Color(0.36, 0.76, 0.98))

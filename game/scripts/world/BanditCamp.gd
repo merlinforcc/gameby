@@ -14,8 +14,19 @@ var loot_soldiers: int = 110
 var is_destroyed: bool = false
 var _hit_flash: float = 0.0
 var _wave: float = 0.0
+var _sprite: Sprite2D = null
 
-const INTERACT_RADIUS := 42.0
+const INTERACT_RADIUS := 54.0
+
+
+func _ready() -> void:
+	_sprite = Sprite2D.new()
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	if ResourceLoader.exists("res://assets/hd/props/bandit_fort.png"):
+		_sprite.texture = load("res://assets/hd/props/bandit_fort.png")
+		_sprite.scale = Vector2(0.56, 0.56)
+		_sprite.position = Vector2(0, -14)
+	add_child(_sprite)
 
 
 func setup(cid: int, cname: String, pos: Vector2) -> void:
@@ -84,35 +95,22 @@ func serialize() -> Dictionary:
 func _draw() -> void:
 	if is_destroyed:
 		return
-	# 夯土底座 + 圆形木栅栏山寨 + 茅草望楼 + 黑风寨旗
-	draw_circle(Vector2(0, 6), 34.0, Color(0.28, 0.23, 0.16, 0.55))
-	for i in range(12):
-		var a := float(i) * TAU / 12.0
-		var p := Vector2(cos(a) * 28.0, sin(a) * 19.0)
-		draw_line(p + Vector2(0, 4), p + Vector2(0, -10), Color(0.36, 0.22, 0.11), 4.0)
-		draw_line(p + Vector2(0, -10), p + Vector2(0, -13), Color(0.62, 0.44, 0.24), 2.0)
-	# 寨内木屋 + 茅草顶
-	draw_rect(Rect2(-14, -14, 28, 16), Color(0.42, 0.26, 0.14))
-	var roof := PackedVector2Array([Vector2(-20, -12), Vector2(0, -28), Vector2(20, -12)])
-	draw_colored_polygon(roof, Color(0.62, 0.48, 0.24))
-	draw_polyline(roof, Color(0.26, 0.18, 0.09), 1.6)
-	# 山寨黑底红边旗
-	var wv := sin(_wave) * 2.5
-	draw_line(Vector2(14, -12), Vector2(14, -40), Color(0.22, 0.14, 0.08), 2.0)
-	var fp := PackedVector2Array([Vector2(15, -40), Vector2(34, -37 + wv), Vector2(30, -28 + wv * 0.6), Vector2(15, -27)])
-	draw_colored_polygon(fp, Color(0.22, 0.10, 0.10))
-	draw_polyline(fp, Color(0.88, 0.30, 0.22), 1.2)
+	# 柔和接地椭圆影 + 摇曳篝火余光
+	draw_set_transform(Vector2(0, 14), 0.0, Vector2(1.0, 0.45))
+	draw_circle(Vector2.ZERO, 66.0, Color(0.05, 0.04, 0.03, 0.34))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var fl := 0.5 + 0.5 * sin(_wave * 2.4)
+	draw_circle(Vector2(0, -6), 14.0 + fl * 5.0, Color(1.0, 0.52, 0.14, 0.16 + fl * 0.08))
 
 	if _hit_flash > 0.02:
-		draw_circle(Vector2.ZERO, 28.0, Color(1.0, 0.45, 0.18, _hit_flash * 0.42))
+		draw_circle(Vector2.ZERO, 44.0, Color(1.0, 0.45, 0.18, _hit_flash * 0.42))
 
-	# 血条与山寨名牌
 	if hp < max_hp:
-		var bw := 48.0
-		draw_rect(Rect2(-bw * 0.5 - 1, -48, bw + 2, 7), Color(0.10, 0.08, 0.06, 0.9))
-		draw_rect(Rect2(-bw * 0.5, -47, bw * (hp / maxf(1.0, max_hp)), 5), Color(0.88, 0.30, 0.22))
+		var bw := 64.0
+		draw_rect(Rect2(-bw * 0.5 - 1, -76, bw + 2, 7), Color(0.10, 0.08, 0.06, 0.9))
+		draw_rect(Rect2(-bw * 0.5, -75, bw * (hp / maxf(1.0, max_hp)), 5), Color(0.88, 0.30, 0.22))
 	var font: Font = GameData.ui_font if GameData.ui_font != null else ThemeDB.fallback_font
-	var tsz := font.get_string_size(camp_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11)
-	draw_rect(Rect2(-tsz.x * 0.5 - 5, 19, tsz.x + 10, 16), Color(0.14, 0.08, 0.07, 0.86))
-	draw_rect(Rect2(-tsz.x * 0.5 - 5, 19, tsz.x + 10, 16), Color(0.76, 0.34, 0.24), false, 1.0)
-	draw_string(font, Vector2(-tsz.x * 0.5, 31), camp_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.98, 0.84, 0.62))
+	var tsz := font.get_string_size(camp_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
+	draw_rect(Rect2(-tsz.x * 0.5 - 7, 36, tsz.x + 14, 18), Color(0.14, 0.08, 0.07, 0.88))
+	draw_rect(Rect2(-tsz.x * 0.5 - 7, 36, tsz.x + 14, 18), Color(0.80, 0.36, 0.24), false, 1.2)
+	draw_string(font, Vector2(-tsz.x * 0.5, 49), camp_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.99, 0.86, 0.64))

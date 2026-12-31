@@ -187,14 +187,22 @@ func _spawn_world_caravans_and_camps() -> void:
 
 func _find_open_land_near(pos: Vector2) -> Vector2:
 	var c0 := NavSystem.world_to_cell(pos)
-	for r in range(0, 14):
+	for r in range(0, 22):
 		for dy in range(-r, r + 1):
 			for dx in range(-r, r + 1):
 				var nx := c0.x + dx
 				var ny := c0.y + dy
-				if NavSystem.get_cell_type(nx, ny) == NavSystem.CELL_LAND:
+				if _is_clear_land_patch(nx, ny, 2):
 					return NavSystem.cell_to_world(Vector2i(nx, ny))
 	return pos
+
+
+func _is_clear_land_patch(cx: int, cy: int, rad: int) -> bool:
+	for oy in range(-rad, rad + 1):
+		for ox in range(-rad, rad + 1):
+			if NavSystem.get_cell_type(cx + ox, cy + oy) != NavSystem.CELL_LAND:
+				return false
+	return true
 
 
 func dispatch_transport_convoy(from_castle: CastleEntity, to_castle: CastleEntity, gold_amt: float = 400.0, food_amt: float = 800.0) -> bool:
@@ -396,15 +404,14 @@ func load_from_save(slot: int = 1) -> void:
 func _on_castle_spawn_army(castle: CastleEntity, general_record: Dictionary, _is_squad: bool) -> void:
 	var unit: ArmyUnit = ARMY_SCENE.instantiate()
 	entities_root.add_child(unit)
-	# 在城内开阔石板大校场（左侧及南侧宽阔空地）按军阵整齐列队，绝不拥挤卡墙！
+	# 在城内开阔石板大校场（左侧及南侧宽阔空地）按 5 人军阵宽间距整齐列队，绝不重叠卡墙！
 	var s := castle.art_scale
 	var parade_slots: Array[Vector2] = [
-		Vector2(-150, 24), Vector2(-78, 66), Vector2(-6, 108), Vector2(66, 146),
-		Vector2(-222, -16), Vector2(-150, 96), Vector2(-78, 138), Vector2(-6, 178),
-		Vector2(-222, 54), Vector2(-150, -48), Vector2(138, 106), Vector2(204, 62),
-		Vector2(-78, -8), Vector2(66, 76), Vector2(-286, 18), Vector2(138, 32),
+		Vector2(-195, 16), Vector2(-58, 92), Vector2(72, 152), Vector2(-258, -42),
+		Vector2(-150, 124), Vector2(138, 86), Vector2(-110, -28), Vector2(205, 22),
+		Vector2(-272, 62), Vector2(-10, 186), Vector2(-180, -90), Vector2(68, 42),
 	]
-	var chosen_p := castle.position + Vector2(-78.0 * s, 66.0 * s)
+	var chosen_p := castle.position + Vector2(-195.0 * s, 16.0 * s)
 	for tries in range(parade_slots.size()):
 		var idx := (_spawn_slot_counter + tries) % parade_slots.size()
 		var cand := castle.position + parade_slots[idx] * s
@@ -413,7 +420,7 @@ func _on_castle_spawn_army(castle: CastleEntity, general_record: Dictionary, _is
 			continue
 		var occupied := false
 		for u in GameState.armies:
-			if is_instance_valid(u) and not u.is_dead and u.position.distance_to(cand) < 42.0:
+			if is_instance_valid(u) and not u.is_dead and u.position.distance_to(cand) < 76.0:
 				occupied = true
 				break
 		if not occupied:

@@ -300,11 +300,21 @@ func _draw() -> void:
 			draw_arc(Vector2.ZERO, r_now, 0.0, TAU, 36, Color(color.r, color.g, color.b, fade * 0.92), 4.0)
 			draw_arc(Vector2.ZERO, r_now * 0.72, 0.0, TAU, 28, Color(1.0, 0.96, 0.82, fade * 0.65), 2.0)
 		"fire_vortex":
-			draw_circle(Vector2.ZERO, radius * (0.55 + 0.35 * t), Color(0.10, 0.06, 0.04, fade * 0.36))
-			draw_arc(Vector2.ZERO, radius * (0.3 + 0.75 * t), 0.0, TAU, 32, Color(1.0, 0.52, 0.12, fade * 0.85), 3.5)
+			draw_circle(Vector2.ZERO, radius * (0.62 + 0.30 * t), Color(0.10, 0.05, 0.03, fade * 0.28))
+			draw_circle(Vector2.ZERO, radius * (0.38 + 0.22 * t), Color(1.0, 0.44, 0.10, fade * 0.20))
+			draw_arc(Vector2.ZERO, radius * (0.28 + 0.78 * t), 0.0, TAU, 36, Color(1.0, 0.62, 0.18, fade * 0.75), 3.0)
 			for pt in _particles:
+				var p: Vector2 = pt["pos"]
+				var v: Vector2 = pt["vel"]
+				var sz := float(pt["size"]) * (0.5 + 0.55 * fade)
 				var c: Color = pt["col"]
-				draw_circle(pt["pos"], float(pt["size"]) * (0.5 + 0.6 * fade), Color(c.r, c.g, c.b, c.a * fade))
+				if c.r > 0.5:
+					# 柔和多层焰光 + 拖尾火丝（彻底告别生硬橙色圆点）
+					draw_line(p - v.normalized() * (sz * 2.2), p, Color(1.0, 0.42, 0.08, fade * 0.58), sz * 0.65)
+					draw_circle(p, sz * 1.45, Color(1.0, 0.38, 0.06, fade * 0.22))
+					draw_circle(p, sz * 0.65, Color(1.0, 0.88, 0.48, fade * 0.78))
+				else:
+					draw_circle(p, sz * 1.35, Color(0.14, 0.11, 0.10, fade * 0.32))
 		"meteor":
 			if t < 0.35:
 				var fall := t / 0.35
