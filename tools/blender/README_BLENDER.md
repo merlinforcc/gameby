@@ -4,7 +4,7 @@
 
 ## 一键生成全部 2.5D 预渲染精灵
 
-安装 Blender 3.6 或 4.x 后，在 `j:\codex-sgby` 目录运行：
+安装 Blender 3.6 / 4.x / 5.x 后，在仓库根目录运行：
 
 ```powershell
 blender --background --python tools\blender\render_spritesheet.py -- --out game\assets\sprites

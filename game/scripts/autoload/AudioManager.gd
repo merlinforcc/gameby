@@ -1,5 +1,5 @@
 extends Node
-## 原版《三国霸业》音频管理器：加载 j:\sgby\Wav 提取的 27 个原版 WAV 音效与 BGM
+## 游戏音频管理器：加载仓库内置 game/assets/sgby/audio/ 下的 WAV 音效与 BGM
 
 var music_enabled: bool = true
 var sfx_enabled: bool = true

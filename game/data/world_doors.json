@@ -1,0 +1,118 @@
+{
+  "cols": 336,
+  "rows": 1072,
+  "doors": [
+    {
+      "id": 0,
+      "type": 4,
+      "map_x": 190,
+      "map_y": 109,
+      "world_x": 3810,
+      "world_y": 1095
+    },
+    {
+      "id": 4,
+      "type": 3088,
+      "map_x": 33,
+      "map_y": 180,
+      "world_x": 670,
+      "world_y": 1805
+    },
+    {
+      "id": 9,
+      "type": 0,
+      "map_x": 68,
+      "map_y": 507,
+      "world_x": 1370,
+      "world_y": 5075
+    },
+    {
+      "id": 13,
+      "type": 33,
+      "map_x": 109,
+      "map_y": 824,
+      "world_x": 2190,
+      "world_y": 8245
+    },
+    {
+      "id": 16,
+      "type": 228,
+      "map_x": 89,
+      "map_y": 1,
+      "world_x": 1790,
+      "world_y": 15
+    },
+    {
+      "id": 22,
+      "type": 33,
+      "map_x": 126,
+      "map_y": 466,
+      "world_x": 2530,
+      "world_y": 4665
+    },
+    {
+      "id": 29,
+      "type": 0,
+      "map_x": 274,
+      "map_y": 165,
+      "world_x": 5490,
+      "world_y": 1655
+    },
+    {
+      "id": 35,
+      "type": 33,
+      "map_x": 307,
+      "map_y": 992,
+      "world_x": 6150,
+      "world_y": 9925
+    },
+    {
+      "id": 37,
+      "type": 3088,
+      "map_x": 33,
+      "map_y": 237,
+      "world_x": 670,
+      "world_y": 2375
+    },
+    {
+      "id": 42,
+      "type": 237,
+      "map_x": 290,
+      "map_y": 1,
+      "world_x": 5810,
+      "world_y": 15
+    },
+    {
+      "id": 44,
+      "type": 0,
+      "map_x": 168,
+      "map_y": 361,
+      "world_x": 3370,
+      "world_y": 3615
+    },
+    {
+      "id": 50,
+      "type": 33,
+      "map_x": 61,
+      "map_y": 612,
+      "world_x": 1230,
+      "world_y": 6125
+    },
+    {
+      "id": 52,
+      "type": 3088,
+      "map_x": 33,
+      "map_y": 172,
+      "world_x": 670,
+      "world_y": 1725
+    },
+    {
+      "id": 59,
+      "type": 0,
+      "map_x": 119,
+      "map_y": 506,
+      "world_x": 2390,
+      "world_y": 5065
+    }
+  ]
+}

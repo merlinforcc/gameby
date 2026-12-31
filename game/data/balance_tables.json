@@ -1,0 +1,93 @@
+{
+  "difficulty_levels": [
+    {
+      "id": 0,
+      "name": "極易",
+      "resource_pct": 70,
+      "pop_growth_bonus": 0,
+      "work_eff_pct": 60
+    },
+    {
+      "id": 1,
+      "name": "易",
+      "resource_pct": 85,
+      "pop_growth_bonus": 0,
+      "work_eff_pct": 80
+    },
+    {
+      "id": 2,
+      "name": "中",
+      "resource_pct": 100,
+      "pop_growth_bonus": 0,
+      "work_eff_pct": 100
+    },
+    {
+      "id": 3,
+      "name": "難",
+      "resource_pct": 115,
+      "pop_growth_bonus": 10,
+      "work_eff_pct": 115
+    },
+    {
+      "id": 4,
+      "name": "極難",
+      "resource_pct": 130,
+      "pop_growth_bonus": 20,
+      "work_eff_pct": 130
+    }
+  ],
+  "diplomacy_rates": {
+    "peace_ref": [
+      50,
+      60,
+      70,
+      80,
+      101
+    ],
+    "contract_ref": [
+      60,
+      70,
+      80,
+      90,
+      101
+    ],
+    "break_contract_rate": [
+      50,
+      250,
+      10,
+      0,
+      0
+    ]
+  },
+  "castle_add_weight": 0.3,
+  "alarm_region": [
+    8,
+    7,
+    6,
+    6
+  ],
+  "pursue_region": [
+    63,
+    15,
+    5,
+    5
+  ],
+  "disaster_types": [
+    "水災",
+    "旱災",
+    "蝗災",
+    "瘟疫",
+    "龍捲風",
+    "大雪",
+    "地震"
+  ],
+  "disaster_deduct": [
+    5,
+    5,
+    5,
+    5,
+    3,
+    3,
+    4
+  ]
+}
